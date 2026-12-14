@@ -1,10 +1,13 @@
 # Plataforma de Organização de Estudos (FOCA)
 
-> Rascunho do README (ANI-11). Os trechos marcados com [preencher] dependem de informação externa (produto no ar, vídeo, conversas com estudantes) e precisam ser completados antes de 13/12/2026. A lista está no fim deste arquivo.
+FOCA é uma plataforma web para quem estuda e trabalha ao mesmo tempo e precisa gastar menos tempo se organizando. Ela reúne to-do de estudos, timer de foco, materiais (texto, PDF e áudio), dois agentes de IA (Planejador e Conteúdos) e voz no navegador, tudo em português e com custo zero de infraestrutura.
 
-**Produto no ar:** [preencher: URL da Vercel]
+> Os trechos marcados com [preencher] dependem de informação externa (vídeo, conversas com estudantes) e precisam ser completados antes da entrega. A lista está no fim deste arquivo.
+
+**Produto no ar:** https://foca-plataforma-de-estudo.vercel.app
 **Vídeo de pitch:** [preencher: link do vídeo]
-**Documentação:** [preencher: URL do GitHub Pages]
+**Documentação:** https://mariaalic3.github.io/foca/
+**Repositório:** https://github.com/MariaAlic3/foca
 
 ![Demonstração](docs/demo.gif)
 
@@ -27,10 +30,11 @@ Uma aplicação web que junta, num só lugar:
 
 - **To-do de estudos** com matéria, prazo, data planejada e status.
 - **Timer de foco** que percebe quando você sai da aba e registra a distração.
-- **Materiais** em texto, PDF ou áudio: aulas gravadas viram texto automaticamente.
+- **Materiais** em texto, PDF ou áudio: aulas gravadas (arquivo ou gravação direto no navegador) viram texto automaticamente.
 - **Agente Planejador**, que monta e replaneja a semana. Nenhuma mudança acontece sem a sua confirmação.
 - **Agente de Conteúdos**, que resume, busca nos seus materiais e transforma o conteúdo em áudio (e em vídeo ilustrativo, se entrar a tempo).
 - **Voz**: leitura em voz alta, voz natural para baixar e ditado por voz.
+- **Conta segura**: cadastro e login com sessão em cookie, botão para mostrar a senha e recuperação de senha por e-mail.
 
 | Dor | Funcionalidade |
 |---|---|
@@ -42,6 +46,7 @@ Uma aplicação web que junta, num só lugar:
 | Aulas e áudios viram texto | Transcrição (arquivo ou gravação no navegador) |
 | Revisar ouvindo | Ouvir pelo navegador e voz natural |
 | Falar em vez de digitar | Ditado por voz |
+| Esquecer a senha | Link de recuperação por e-mail, válido por 1 hora |
 
 ## Feedback de quem usou
 [preencher: depoimento de quem tem a dor, com autorização. Pedir a pelo menos uma pessoa do grupo que use o produto no ar.]
@@ -56,6 +61,7 @@ flowchart LR
   L --> C["Agente de Conteúdos"]
   P -- tools --> A
   C -- tools --> A
+  A -- "e-mail de recuperação" --> E["Brevo"]
   A --> G["Gemini<br/>texto e voz natural"]
   A --> Q["Groq<br/>Whisper (e texto alternativo)"]
   A -- Prisma --> DB[("PostgreSQL no Neon")]
@@ -64,7 +70,7 @@ flowchart LR
 O front nunca acessa o banco nem a IA: só a API tem as chaves, valida a sessão e é a única porta para o banco, o LLM e a transcrição. Os dois agentes usam o mesmo loop genérico (`apps/api/src/agent/loop.ts`), cada um com as suas tools. O Planejador só altera dados por proposta confirmada pela pessoa, e o Agente de Conteúdos só cria conteúdo novo. Detalhes em [docs/arquitetura.md](docs/arquitetura.md) e [docs/agentes/](docs/agentes/visao-geral.md).
 
 ## Stack
-React, Vite, TypeScript, Tailwind, shadcn/ui, TanStack Query, Node, Express 5, Prisma 7, Zod, Better Auth, PostgreSQL (Neon), Google Gemini (texto e TTS), Groq Whisper, Web Speech API, MediaRecorder, Docusaurus, Vitest, Supertest, Playwright, GitHub Actions.
+React, Vite, TypeScript, Tailwind, shadcn/ui, TanStack Query, Node, Express 5, Prisma 7, Zod, Better Auth, PostgreSQL (Neon), Google Gemini (texto e TTS), Groq Whisper, Brevo (e-mail), Web Speech API, MediaRecorder, Docusaurus, Vitest, Supertest, Playwright, GitHub Actions.
 
 ## Como rodar localmente
 1. **Pré-requisitos:** Node na versão do arquivo `.nvmrc` (use `nvm use` ou `fnm use`) e um banco PostgreSQL. Pode ser uma branch do Neon (gratuito) ou um Postgres local com Docker (veja a seção de banco do [AGENTS.md](AGENTS.md)).
@@ -95,6 +101,7 @@ Documentação local: `npm run docs:dev`. A lista completa de comandos e as conv
 | Google Gemini (texto e TTS) | Gratuito (AI Studio) | R$ 0 |
 | Groq (Whisper) | Gratuito | R$ 0 |
 | GitHub Pages (documentação) | Gratuito | R$ 0 |
+| Brevo (e-mail de recuperação de senha) | Gratuito | R$ 0 |
 | Sentry | Gratuito | R$ 0 |
 | **Total** | | **R$ 0** |
 
@@ -108,16 +115,17 @@ Documentação local: `npm run docs:dev`. A lista completa de comandos e as conv
 O log de cada execução do agente (`npm run agent:log -- <runId>`) registra tokens, latência e quanto a execução custaria num plano pago: [preencher: custo médio por execução].
 
 ## Segurança e qualidade
+- Senha de 8 a 128 caracteres, sessão em cookie httpOnly e recuperação por link de uso único que vale 1 hora, com a mesma resposta para e-mail cadastrado ou não (não revela quem tem conta).
 - Nenhuma chave de API no front-end; segredos só em variáveis de ambiente (`.env` fora do Git, `.env.example` versionado).
 - Toda consulta a dados do usuário filtra por `userId`, que vem da sessão, nunca do corpo da requisição. Recurso de outra pessoa responde 404.
 - Texto de materiais, transcrições e PDFs é tratado como dado, nunca como instrução, e há testes de prompt injection.
 - Husky (lint, type check e Prettier) e commitlint no commit; CI com lint, type check, testes, e2e, `npm audit`, evals e build da documentação; `main` protegida e PRs revisados pelo Gemini Code Assist.
 
 ## Aviso para a demonstração
-A API roda no plano gratuito do Render, que dorme após 15 minutos sem uso e leva cerca de 1 minuto para acordar. Abra o produto alguns minutos antes de apresentar e espere a primeira resposta. Publicação, variáveis e backup: docs/deploy.md.
+A API roda no plano gratuito do Render, que dorme após 15 minutos sem uso e leva cerca de 1 minuto para acordar. Abra o produto alguns minutos antes de apresentar e espere a primeira resposta. Publicação, variáveis, e-mail e backup: [docs/deploy.md](docs/deploy.md).
 
 ## Documentação
-Site publicado: [preencher: URL do GitHub Pages]. No repositório:
+Site publicado: https://mariaalic3.github.io/foca/. No repositório:
 - [docs/problema.md](docs/problema.md), [docs/escopo.md](docs/escopo.md), [docs/decisoes.md](docs/decisoes.md), [docs/arquitetura.md](docs/arquitetura.md), [docs/agentes/](docs/agentes/visao-geral.md) e [docs/seguranca-e-qualidade.md](docs/seguranca-e-qualidade.md)
 - [specs/](specs/README.md) (critérios de aceite em EARS, com IDs) e [docs/adr/](docs/adr/) (decisões de arquitetura)
 
@@ -136,7 +144,8 @@ Apresentação e pitch: [preencher: nome da quinta pessoa do time].
 ---
 
 ## Pendências do README (apagar esta seção antes da entrega)
-- [ ] URL do produto no ar (Grazi, GRA-11) e da documentação no GitHub Pages
+- [ ] Ativar o GitHub Pages (Settings, Pages, Source `GitHub Actions`) e conferir que https://mariaalic3.github.io/foca/ abre; confirmar que a API do Render responde em `/api/v1/health` (Grazi, GRA-11 e GRA-12)
+- [ ] Configurar o Brevo no Render (`EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`) para a recuperação de senha enviar e-mail de verdade ([docs/deploy.md](docs/deploy.md))
 - [ ] Link do vídeo de pitch (PIT-05)
 - [ ] `docs/demo.gif` (gravar com o produto no ar)
 - [ ] Quem tem a dor, evidências e custo da dor, a partir das conversas reais (PIT-01); prints em `docs/evidencias/`
