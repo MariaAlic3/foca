@@ -55,6 +55,12 @@ Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7
 - Injection sem depender do modelo (AGE-05 e CON-05): o fake "obedece" à instrução do material; as defesas de código impedem qualquer alteração fora do pedido.
 - Schema inválido (CON-12): o fake devolve JSON fora do schema duas vezes; nada é salvo e o erro é controlado.
 
+## e2e do Planejador (pilha real, provedor fake)
+- `e2e/tests/planejador.spec.ts` (HOM-09) sobe web, API e Postgres reais com `AI_PROVIDER=fake` e confere o fluxo pela tela: pedir plano, ver a proposta, **confirmar** (as tarefas são criadas e reagendadas e a lista atualiza) e **rejeitar** (nada muda) (AGE-04); consulta sem proposta (AGE-01); recusa fora do tema (AGE-06); limite diário na tela (AGE-13); outra pessoa recebe 404 ao confirmar ou rejeitar (AGE-12).
+- Sem fila de respostas, a API com `AI_PROVIDER=fake` usa o roteiro de `apps/api/src/providers/llm/fake-roteiro.ts`: decide cada passo pela conversa (pedido de plano: `listar_tarefas` e `propor_plano`, com uma tarefa nova amanhã e o reagendamento da primeira tarefa aberta; rendimento: `consultar_foco`; fora do tema: recusa; o resto: `listar_tarefas`). Teste dele: `fake-roteiro.test.ts`. A fila de um teste (`enqueue`) tem prioridade sobre o roteiro, e resumos e roteiros estruturados continuam exigindo fila.
+- O roteiro não avalia o modelo: quem faz isso são os evals reais acima. Ao mudar uma tool ou o formato da proposta, atualize o roteiro junto.
+- O e2e da API usa `PLANNER_DAILY_LIMIT=3` (`e2e/playwright.config.ts`) para chegar ao limite diário sem esbarrar nos 10 por minuto das rotas de IA.
+
 ## Custo e cota
 - Uma rodada completa faz algumas dezenas de requisições ao modelo de texto (gerar_resumo e gerar_roteiro_video fazem chamadas próprias).
 - Nenhum eval gera WAV: preparar_audio só salva o texto, então os evals não gastam cota de TTS.
