@@ -7,7 +7,7 @@ services:
     plan: free
     region: oregon
     # Só as dependências da API; o postinstall gera o cliente do Prisma.
-    buildCommand: npm ci --workspace=@estudos/api --include-workspace-root && npm run build -w apps/api
+    buildCommand: npm ci --workspace=@estudos/api --include-workspace-root --include=dev && npm run build -w apps/api
     # As migrations rodam a cada subida (idempotente); se falharem, a API não sobe com o banco desatualizado.
     startCommand: npm run db:migrate:deploy -w apps/api && npm run start -w apps/api
     healthCheckPath: /api/v1/health
