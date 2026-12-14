@@ -1,12 +1,13 @@
 import { BookOpen } from 'lucide-react';
+import { useSessao } from '@/features/auth/hooks/useSessao';
 import { Consulta } from '@/lib/api/Consulta';
 import { useMateriais } from '../hooks/useMateriais';
 import type { ListaDeMateriais } from '../services/materiais';
+import { EnvioDeMaterial } from './EnvioDeMaterial';
 import { ItemDeMaterial } from './ItemDeMaterial';
 
 function ListaOuVazio({ materiais, resumos }: ListaDeMateriais) {
   if (materiais.length === 0) {
-    // Sem ação de criar: upload, gravação e ditado ficam para outro card (RSF-03).
     return (
       <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">
         <BookOpen className="size-6 text-muted-foreground" aria-hidden="true" />
@@ -31,9 +32,11 @@ function ListaOuVazio({ materiais, resumos }: ListaDeMateriais) {
 
 export function TelaDeMateriais() {
   const { estado, tentarNovamente } = useMateriais();
+  const { sessao } = useSessao();
 
   return (
-    <div className="mt-6 max-w-3xl">
+    <div className="mt-6 flex max-w-3xl flex-col gap-6">
+      {sessao && <EnvioDeMaterial idPessoa={sessao.user.id} />}
       <Consulta estado={estado} tentarNovamente={tentarNovamente}>
         {(dados) => <ListaOuVazio {...dados} />}
       </Consulta>
