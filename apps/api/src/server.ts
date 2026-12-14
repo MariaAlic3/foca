@@ -7,6 +7,7 @@ import { createPrismaClient } from './lib/prisma.js';
 import { createUsageService } from './modules/usage/usage.service.js';
 import { FakeLlmProvider, createLlmProvider } from './providers/llm/index.js';
 import { roteiroDoFake } from './providers/llm/fake-roteiro.js';
+import { createEmailProvider } from './providers/email/index.js';
 import { createSttProvider } from './providers/stt/index.js';
 
 // Falha ao subir, com a lista de variáveis inválidas, se a configuração estiver errada.
@@ -32,7 +33,7 @@ if (!config.DATABASE_URL) {
   process.exit(1);
 }
 const prisma = createPrismaClient(config.DATABASE_URL);
-const auth = createAuth(config, prismaParaAuth(prisma));
+const auth = createAuth(config, prismaParaAuth(prisma), createEmailProvider(config, logger), logger);
 // Sem GROQ_API_KEY em desenvolvimento a API sobe, mas a rota de áudio dos materiais não é registrada.
 function criarStt() {
   try {

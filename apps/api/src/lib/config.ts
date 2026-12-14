@@ -76,6 +76,10 @@ const envSchema = z
     STT_PROVIDER: z.enum(['groq', 'fake']).default('groq'),
     STT_MODEL: z.string().min(1).default('whisper-large-v3-turbo'),
     GROQ_API_KEY: opcional(z.string().min(1)),
+    // E-mail da recuperação de senha (providers/email). `log` não envia nada: escreve no log (só desenvolvimento).
+    EMAIL_PROVIDER: z.enum(['brevo', 'log', 'fake']).default('log'),
+    EMAIL_API_KEY: opcional(z.string().min(1)),
+    EMAIL_FROM: opcional(z.email()),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
@@ -86,6 +90,19 @@ const envSchema = z
           path: [chave],
           message: 'o provedor fake é só para testes e não pode ser usado em produção',
         });
+      }
+    }
+    if (env.EMAIL_PROVIDER === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_PROVIDER'],
+        message: 'o provedor fake é só para testes e não pode ser usado em produção',
+      });
+    }
+    if (env.EMAIL_PROVIDER === 'brevo') {
+      for (const chave of ['EMAIL_API_KEY', 'EMAIL_FROM'] as const) {
+        if (!env[chave])
+          ctx.addIssue({ code: 'custom', path: [chave], message: 'obrigatória com EMAIL_PROVIDER=brevo' });
       }
     }
     if (env.STT_PROVIDER === 'fake') {
