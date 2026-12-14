@@ -12,6 +12,16 @@ import { AVISO_RESUMO_PODE_TER_SIDO_SALVO } from '../hooks/useConversaDeConteudo
 import { MENSAGEM_DE_ESPERA } from './ChatDeConteudos';
 import { TelaDeConteudos } from './TelaDeConteudos';
 
+const MATERIAIS_DE_TESTE = [
+  {
+    id: 'material-exemplo-1',
+    tipo: 'texto' as const,
+    titulo: 'Normalização',
+    subjectId: null,
+    criadoEm: '2026-12-10T15:00:00.000Z',
+  },
+];
+
 let mock: ReturnType<typeof instalarFetchDoMock>;
 let idPessoa: string;
 
@@ -170,7 +180,8 @@ describe('aba Conteúdos: Resumir em cada material', () => {
     await usuario.click(await screen.findByRole('button', { name: 'Resumir Normalização em bancos de dados' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Resumo: Normalização em bancos de dados', level: 3 }),
+      // O título também aparece na lista de resumos; o resumo exibido é a região com o nome do resumo.
+      await screen.findByRole('region', { name: 'Resumo: Resumo: Normalização em bancos de dados' }),
     ).toBeInTheDocument();
     const posts = vi
       .mocked(fetch)
@@ -193,5 +204,56 @@ describe('aba Conteúdos: Resumir em cada material', () => {
     renderizar();
 
     expect(await screen.findByText(/Envie um na aba Materiais/)).toBeInTheDocument();
+  });
+});
+
+describe('aba Conteúdos: lista de resumos', () => {
+  const resumoSalvo = {
+    id: 'r1',
+    materialId: 'material-exemplo-1',
+    titulo: 'Resumo de normalização',
+    resumo: 'A normalização reduz a redundância.',
+    pontosChave: ['1FN'],
+    perguntasRevisao: ['O que é a 1FN?'],
+    criadoEm: '2026-12-11T12:00:00.000Z',
+  };
+
+  it('CON-14: sem resumos, orienta a pedir ao agente ou resumir um material', async () => {
+    renderizar();
+
+    expect(await screen.findByText(/Nenhum resumo ainda/)).toBeInTheDocument();
+  });
+
+  it('CON-14: lista os resumos sem o conteúdo e só busca o conteúdo ao abrir, uma vez', async () => {
+    salvarMateriaisDoMock(idPessoa, { materiais: MATERIAIS_DE_TESTE, resumos: [resumoSalvo] });
+    renderizar();
+    const usuario = userEvent.setup();
+
+    const abrir = await screen.findByRole('button', { name: 'Ver resumo Resumo de normalização' });
+    const buscasDoConteudo = () =>
+      vi.mocked(fetch).mock.calls.filter(([url]) => typeof url === 'string' && url.endsWith('/summaries/r1')).length;
+    expect(buscasDoConteudo()).toBe(0);
+    expect(screen.queryByText('A normalização reduz a redundância.')).not.toBeInTheDocument();
+
+    await usuario.click(abrir);
+    expect(await screen.findByText('A normalização reduz a redundância.')).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole('button', { name: 'Ocultar resumo Resumo de normalização' }));
+    expect(screen.queryByText('A normalização reduz a redundância.')).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Ver resumo Resumo de normalização' }));
+    expect(screen.getByText('A normalização reduz a redundância.')).toBeInTheDocument();
+    expect(buscasDoConteudo()).toBe(1);
+  });
+
+  it('CON-01: o resumo criado no chat entra na lista de resumos, sem recarregar a página', async () => {
+    renderizar();
+    const usuario = userEvent.setup();
+    await screen.findByText(/Nenhum resumo ainda/);
+
+    await usuario.type(campo(), 'Resuma a aula');
+    await usuario.click(botaoEnviar());
+
+    expect(await screen.findByRole('button', { name: /^Ver resumo Resumo: / })).toBeInTheDocument();
+    expect(screen.queryByText(/Nenhum resumo ainda/)).not.toBeInTheDocument();
   });
 });

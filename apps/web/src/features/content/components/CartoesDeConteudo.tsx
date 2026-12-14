@@ -1,20 +1,20 @@
 import { NaturalVoicePlayer } from '@/features/audio/components/NaturalVoicePlayer';
 import { ResumoExibido } from '@/features/materials/components/ResumoExibido';
 import { ListenButton } from '@/features/voice/components/ListenButton';
+import type { Resumo } from '@/features/materials/types/material';
 import type { Artifact } from '../types/conteudos';
 
-type ArtifactDeResumo = Extract<Artifact, { tipo: 'resumo' }>;
 type ArtifactDeAudio = Extract<Artifact, { tipo: 'audio' }>;
 
 const NOMES_DOS_ESTILOS = { calmo: 'calma', animado: 'animada' } as const;
 
 /** Texto lido pelo Ouvir do navegador: título, resumo e pontos-chave. */
-function textoParaOuvir(resumo: ArtifactDeResumo): string {
+function textoParaOuvir(resumo: Resumo): string {
   return [resumo.titulo, resumo.resumo, ...resumo.pontosChave].join('. ');
 }
 
-/** Resumo criado pelo agente: o mesmo conteúdo da aba Materiais, com Ouvir (voz do navegador, AV-01). */
-export function CartaoDeResumo({ resumo }: { resumo: ArtifactDeResumo }) {
+/** Resumo (do agente ou da lista): o mesmo conteúdo da aba Materiais, com Ouvir (voz do navegador, AV-01). */
+export function CartaoDeResumo({ resumo }: { resumo: Resumo }) {
   return (
     <div>
       <ResumoExibido resumo={resumo} />
