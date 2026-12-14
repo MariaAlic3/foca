@@ -8,7 +8,7 @@ sidebar_position: 11
 
 ## Quem cuida dos seus dados
 
-O projeto é mantido pela equipe do FOCA, que decide como os dados são usados (a "controladora", na linguagem da lei). Para qualquer pedido sobre seus dados, abra uma issue em https://github.com/GrazielleNascimento/foca/issues ou fale com a equipe pelo canal combinado na turma. Não coloque dados pessoais na issue: diga só que quer atender um direito e a equipe responde pelo contato de quem pediu.
+O projeto é mantido pela equipe do FOCA, que decide como os dados são usados (a "controladora", na linguagem da lei). Para qualquer pedido sobre seus dados, abra uma issue em https://github.com/MariaAlic3/foca/issues ou fale com a equipe pelo canal combinado na turma. Não coloque dados pessoais na issue: diga só que quer atender um direito e a equipe responde pelo contato de quem pediu.
 
 ## Quais dados coletamos e para quê
 
