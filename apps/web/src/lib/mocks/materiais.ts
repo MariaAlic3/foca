@@ -129,6 +129,7 @@ export const handlersDeMateriais: HttpHandler[] = [
   }),
 
   handlerDeArquivo('audio'),
+  handlerDeArquivo('pdf'),
   // MAT-01: salva só o material (o mock não guarda o texto). Resposta 201 com `caracteres`, como a API.
   http.post(`${BASE}/materials/text`, async ({ request }) => {
     const idPessoa = idDaPessoaNaSessao();

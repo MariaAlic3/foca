@@ -16,6 +16,7 @@ export function EnvioDeMaterial({ idPessoa }: PropsEnvioDeMaterial) {
     <div className="flex flex-col gap-4">
       <FormularioDeTexto />
       <FormularioDeArquivo tipo="audio" />
+      <FormularioDeArquivo tipo="pdf" />
     </div>
   );
 }

@@ -137,3 +137,56 @@ describe('MAT-04: enviar áudio', () => {
     expect(fetchSimulado).toHaveBeenCalledTimes(1);
   });
 });
+
+function renderizarPdf() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <FormularioDeArquivo tipo="pdf" />
+    </QueryClientProvider>,
+  );
+}
+
+describe('MAT-02 e MAT-03: enviar PDF', () => {
+  it('MAT-02: envia o PDF para /materials/pdf e avisa que salvou', async () => {
+    const fetchSimulado = simularFetch(() =>
+      Promise.resolve(respostaDe(201, { ...MATERIAL_CRIADO, tipo: 'pdf', titulo: 'Apostila', paginas: 2 })),
+    );
+    renderizarPdf();
+    const usuario = await escolher(arquivoDe('apostila.pdf', 'application/pdf'), 'Arquivo PDF');
+
+    await usuario.click(screen.getByRole('button', { name: 'Enviar PDF' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('PDF lido e salvo como material.');
+    expect(fetchSimulado.mock.calls[0]?.[0]).toBe('/api/v1/materials/pdf');
+    const corpo = fetchSimulado.mock.calls[0]?.[1]?.body as FormData;
+    expect((corpo.get('arquivo') as File).name).toBe('apostila.pdf');
+    expect(corpo.has('titulo')).toBe(false);
+  });
+
+  it('MAT-03: com mais de 5 MB, recusa na tela e não chama a API', async () => {
+    const fetchSimulado = simularFetch(() => Promise.resolve(respostaDe(201, MATERIAL_CRIADO)));
+    renderizarPdf();
+    const usuario = await escolher(arquivoDe('grande.pdf', 'application/pdf', 6 * 1024 * 1024), 'Arquivo PDF');
+
+    await usuario.click(screen.getByRole('button', { name: 'Enviar PDF' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O arquivo passa de 5 MB.');
+    expect(fetchSimulado).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [415, 'UNSUPPORTED_FILE_TYPE', 'O arquivo não é um PDF.'],
+    [413, 'FILE_TOO_LARGE', 'O PDF passa de 5 MB.'],
+    [400, 'INVALID_PDF', 'Não foi possível ler este PDF.'],
+    [400, 'NO_EXTRACTABLE_TEXT', 'Este PDF não tem texto selecionável.'],
+  ])('MAT-03: %i %s mostra a mensagem da API', async (status, code, mensagem) => {
+    simularFetch(() => Promise.resolve(erroDaApi(status, code, mensagem)));
+    renderizarPdf();
+    const usuario = await escolher(arquivoDe('a.pdf', 'application/pdf'), 'Arquivo PDF');
+
+    await usuario.click(screen.getByRole('button', { name: 'Enviar PDF' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(mensagem);
+    expect(screen.getByRole('button', { name: 'Enviar PDF' })).toBeEnabled();
+  });
+});
