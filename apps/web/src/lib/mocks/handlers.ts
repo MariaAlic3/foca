@@ -1,6 +1,7 @@
 import type { HttpHandler } from 'msw';
 import { handlersDeAudio } from './audio';
 import { handlersDeAuth } from './auth';
+import { handlersDeConteudos } from './conteudos';
 import { handlersDeFoco } from './foco';
 import { handlersDeMateriais } from './materiais';
 import { handlersDoPlanejador } from './planejador';
@@ -24,4 +25,6 @@ export const handlers: HttpHandler[] = [
   ...handlersDeMateriais,
   // HOM-08: aba Planejar. Sai quando os e2e do front usarem a API real.
   ...handlersDoPlanejador,
+  // MAR-09: aba Conteúdos. Sai quando os e2e do front usarem a API real.
+  ...handlersDeConteudos,
 ];

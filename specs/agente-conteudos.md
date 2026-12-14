@@ -21,4 +21,4 @@ Detalhes em docs/agentes/conteudos.md e docs/agentes/visao-geral.md.
 | CON-11 | Se a pessoa atingir o limite diário de execuções do Agente de Conteúdos ou de resumos, então o sistema deve responder 429. | rota |
 | CON-12 | Se a resposta do modelo não seguir o schema de resumo ou de roteiro, então o sistema deve tentar mais uma vez e, persistindo a falha, devolver erro controlado sem salvar. | unitário (fake), eval C8 |
 | CON-13 | O agente nunca deve alterar nem excluir materiais, resumos ou tarefas. | unitário (lista de tools) |
-| CON-14 | Quando a pessoa usar o botão Resumir fora do chat, o sistema deve gerar o resumo pelo mesmo service e schema do agente. | e2e (fake) |
+| CON-14 | Quando a pessoa usar o botão Resumir fora do chat, o sistema deve gerar o resumo pelo mesmo service e schema do agente. | e2e (fake): `apps/web/e2e/conteudos.spec.ts`; unitário (front): `apps/web/src/features/content/components/TelaDeConteudos.test.tsx` |

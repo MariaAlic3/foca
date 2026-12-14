@@ -66,7 +66,7 @@ const semSessao = () => erro(401, 'UNAUTHORIZED', 'Sua sessão expirou. Entre de
 
 const corpoDoPostSchema = z.object({ materialId: z.string(), tamanho: z.enum(['curto', 'medio']).default('medio') });
 
-function resumoDe(material: Material, tamanho: 'curto' | 'medio', agora: Date, id: string): Resumo {
+export function resumoDe(material: Material, tamanho: 'curto' | 'medio', agora: Date, id: string): Resumo {
   const base = `Resumo do material "${material.titulo}".`;
   return {
     id,
