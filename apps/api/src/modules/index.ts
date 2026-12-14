@@ -57,7 +57,7 @@ export function createModulesRouter({ requireAuth, config, logger, prisma, tts, 
     router.use(createFocusRouter(requireAuth, prisma)); // GRA-05
     router.use(createProposalsRouter(requireAuth, prisma, config)); // HOM-06
     router.use(createAgentRouter(requireAuth, prisma, { llm, usage, config, logger })); // HOM-07
-    if (tts) router.use(createAudioRouter(requireAuth, prisma, tts)); // GRA-09
+    if (tts) router.use(createAudioRouter(requireAuth, prisma, tts, usage, logger)); // GRA-09
   }
   return router;
 }
