@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { ErroApi, MENSAGEM_GENERICA, requisitarApi } from './cliente';
+import { ErroApi, MENSAGEM_GENERICA, executarNaApi, requisitarApi } from './cliente';
 
 const ESQUEMA_QUALQUER = z.unknown();
 
@@ -46,6 +46,27 @@ describe('cliente da API', () => {
     const resultado = requisitarApi('/tarefas', ESQUEMA_QUALQUER);
 
     await expect(resultado).rejects.toMatchObject({ mensagem: MENSAGEM_GENERICA });
+  });
+
+  it('MAT-01: corpo FormData vai sem Content-Type manual, para o navegador montar o multipart', async () => {
+    const fetchSimulado = vi.fn<typeof fetch>(() => Promise.resolve(respostaJson({}, 201)));
+    vi.stubGlobal('fetch', fetchSimulado);
+    const corpo = new FormData();
+    corpo.append('titulo', 'Aula');
+
+    await requisitarApi('/materials/pdf', ESQUEMA_QUALQUER, { metodo: 'POST', corpo });
+
+    const init = fetchSimulado.mock.calls[0]?.[1];
+    expect(init?.body).toBe(corpo);
+    expect(init?.headers).toBeUndefined();
+  });
+
+  it('MMT-05: executarNaApi aceita 204 sem corpo e usa DELETE', async () => {
+    const fetchSimulado = vi.fn<typeof fetch>(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchSimulado);
+
+    await expect(executarNaApi('/materials/abc', { metodo: 'DELETE' })).resolves.toBeUndefined();
+    expect(fetchSimulado.mock.calls[0]?.[1]?.method).toBe('DELETE');
   });
 
   it('FRO-06: quando a requisição falha sem resposta, mostra mensagem genérica', async () => {

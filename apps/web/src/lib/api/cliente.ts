@@ -48,8 +48,8 @@ async function lerJson(resposta: Response): Promise<unknown> {
 
 interface OpcoesDeRequisicao {
   sinal?: AbortSignal;
-  metodo?: 'GET' | 'POST' | 'PATCH';
-  /** Enviado como JSON. */
+  metodo?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  /** Enviado como JSON, ou como multipart quando for um FormData (o navegador define o Content-Type). */
   corpo?: unknown;
 }
 
@@ -61,7 +61,11 @@ async function chamarApi(caminho: string, { sinal, metodo = 'GET', corpo }: Opco
       method: metodo,
       credentials: 'include',
       signal: sinal,
-      ...(corpo === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }),
+      ...(corpo === undefined
+        ? {}
+        : corpo instanceof FormData
+          ? { body: corpo }
+          : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }),
     });
   } catch {
     throw new ErroApi(MENSAGEM_GENERICA);
@@ -109,6 +113,11 @@ export function comLimiteDeTempo<T>(executar: (sinal: AbortSignal) => Promise<T>
       },
     );
   });
+}
+
+/** Chamada sem corpo na resposta (ex.: DELETE com 204). Erros são os mesmos de `requisitarApi`. */
+export async function executarNaApi(caminho: string, opcoes: OpcoesDeRequisicao = {}): Promise<void> {
+  await chamarApi(caminho, opcoes);
 }
 
 /** Baixa um arquivo da API (ex.: o WAV da voz natural), com os mesmos erros de `requisitarApi`. */
