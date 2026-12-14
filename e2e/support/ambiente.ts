@@ -8,6 +8,9 @@ export const PORTA_WEB = 5175;
 export const URL_WEB = `http://localhost:${PORTA_WEB}`;
 export const URL_API = `http://localhost:${PORTA_API}`;
 
+/** PLANNER_DAILY_LIMIT da API dos e2e: baixo de propósito, para o teste do limite diário (AGE-13) chegar nele. */
+export const LIMITE_DO_PLANEJADOR = 3;
+
 /** Toda conta criada pelos e2e usa este formato de e-mail; é só ele que a limpeza apaga. */
 export const PREFIXO_EMAIL = 'e2e-';
 export const DOMINIO_EMAIL = '@exemplo.test';
