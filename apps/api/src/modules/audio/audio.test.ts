@@ -109,6 +109,43 @@ describe('GET /audio/:id/wav', () => {
     expect(tts.chamadas).toHaveLength(0);
   });
 
+  it('AV-04: acima do limite diário de caracteres responde 429 sem chamar o TTS, e o limite é por pessoa', async () => {
+    app = buildTestApp({ TTS_DAILY_CHARS: '40' }, banco.prisma, { tts }).app;
+    const a = await preparar('u1', 'x'.repeat(30)); // 30 de 40
+    const b = await preparar('u1', 'y'.repeat(30)); // 60 de 40: passa do limite
+
+    expect((await comoBinario(como(app, 'u1').get(`/api/v1/audio/${a.id}/wav`))).status).toBe(200);
+    const segunda = await como(app, 'u1').get(`/api/v1/audio/${b.id}/wav`);
+
+    expect(segunda.status).toBe(429);
+    expect(segunda.body.error.code).toBe('DAILY_LIMIT_REACHED');
+    expect(tts.chamadas).toHaveLength(1);
+    const outra = await preparar('u2', 'z'.repeat(30));
+    expect((await comoBinario(como(app, 'u2').get(`/api/v1/audio/${outra.id}/wav`))).status).toBe(200);
+  });
+
+  it('AV-04: TTS_DAILY_CHARS=0 desliga a voz natural com 429', async () => {
+    app = buildTestApp({ TTS_DAILY_CHARS: '0' }, banco.prisma, { tts }).app;
+    const audio = await preparar('u1');
+
+    const res = await como(app, 'u1').get(`/api/v1/audio/${audio.id}/wav`);
+
+    expect(res.status).toBe(429);
+    expect(tts.chamadas).toHaveLength(0);
+  });
+
+  it('AV-04: se o TTS falhar, os caracteres são devolvidos e o áudio pode ser tentado de novo', async () => {
+    app = buildTestApp({ TTS_DAILY_CHARS: '40' }, banco.prisma, { tts }).app;
+    const audio = await preparar('u1', 'x'.repeat(30));
+    tts.falhar = true;
+
+    expect((await como(app, 'u1').get(`/api/v1/audio/${audio.id}/wav`)).status).toBe(503);
+    tts.falhar = false;
+    const outra = await comoBinario(como(app, 'u1').get(`/api/v1/audio/${audio.id}/wav`));
+
+    expect(outra.status).toBe(200); // sem o estorno, 30 + 30 passaria de 40
+  });
+
   it('VNT-01: a rota aparece no OpenAPI como privada', async () => {
     const res = await request(app).get('/api/v1/openapi.json');
 
@@ -116,6 +153,7 @@ describe('GET /audio/:id/wav', () => {
     expect(rota.responses['200'].content['audio/wav']).toBeDefined();
     expect(rota.responses['401']).toBeDefined();
     expect(rota.responses['404']).toBeDefined();
+    expect(rota.responses['429']).toBeDefined();
     expect(rota.responses['503']).toBeDefined();
   });
 });
@@ -123,7 +161,7 @@ describe('GET /audio/:id/wav', () => {
 testarIsolamentoEntreUsuarios({
   id: 'AV-05',
   recurso: 'áudio',
-  // Ainda não há rota de criação (a tool preparar_audio vem com HOM-02): semeia no banco como a dona (u1).
+  // Não há rota de criação (só a tool preparar_audio cria): semeia no banco como a dona (u1).
   criar: async () => {
     const audio = await preparar('u1');
     return { status: 201, body: { id: audio.id } };

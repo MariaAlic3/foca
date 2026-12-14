@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AudioPreparado } from '../audio/audio.schemas.js';
 import type { Proposta } from '../proposals/proposals.schemas.js';
 import type { ResumoSalvo } from '../summaries/summaries.schemas.js';
 
@@ -25,7 +26,7 @@ export interface RespostaDaExecucao {
 }
 
 /** Conteúdo criado na execução do Agente de Conteúdos, mostrado como cartão no chat. */
-export type ArtifactDaExecucao = { tipo: 'resumo' } & ResumoSalvo;
+export type ArtifactDaExecucao = ({ tipo: 'resumo' } & ResumoSalvo) | ({ tipo: 'audio' } & AudioPreparado);
 
 /** Resposta de `POST /agent/conteudos/runs`. */
 export interface RespostaDaExecucaoDeConteudos {
@@ -33,7 +34,7 @@ export interface RespostaDaExecucaoDeConteudos {
   /** `completed`, `tool_errors`, `max_iterations` ou `failed`. */
   status: string;
   mensagem: string;
-  /** Resumos criados na execução, em ordem, em qualquer status final. Vazio se nada foi criado. */
+  /** Resumos e áudios criados na execução, na ordem em que foram criados, em qualquer status final. Vazio se nada foi criado. */
   artifacts: ArtifactDaExecucao[];
   iteracoes: number;
 }

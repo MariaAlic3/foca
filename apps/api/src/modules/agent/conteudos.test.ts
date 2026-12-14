@@ -6,6 +6,7 @@ import { NotFoundError } from '../../lib/errors.js';
 import { FakeLlmProvider, step, type FakeStep } from '../../providers/llm/index.js';
 import { criarBancoDeTeste, type BancoDeTeste } from '../../test/banco.js';
 import { buildTestApp, como, request } from '../../test/helpers.js';
+import { createAudioScriptService } from '../audio/audio-script.service.js';
 import { FocusRepository } from '../focus/focus.repository.js';
 import { FocusService } from '../focus/focus.service.js';
 import { MaterialsRepository } from '../materials/materials.repository.js';
@@ -80,6 +81,60 @@ describe('Conteúdos: rota', () => {
     expect(llm.pending).toBe(0);
   });
 
+  it('CON-03: resume e depois prepara o áudio do resumo, devolvendo os dois como artifacts na ordem', async () => {
+    const materialId = await criarMaterial('u1');
+    // O id do resumo só existe depois de criado: o roteiro (usado quando a fila acaba) lê o id do resultado da tool.
+    llm = new FakeLlmProvider([gerarResumo(materialId), resumoValido()], 'fake', (chamada) => {
+      const ultima = (chamada.params as { messages: { role: string; name?: string; content: string }[] }).messages.at(
+        -1,
+      );
+      const dados = ultima?.role === 'tool' ? (JSON.parse(ultima.content) as { data?: { id?: string } }) : undefined;
+      if (ultima?.name === 'gerar_resumo' && dados?.data?.id) {
+        return step.toolCalls({ name: 'preparar_audio', args: { resumoId: dados.data.id, estilo: 'animado' } });
+      }
+      return step.text('Resumo e áudio prontos.');
+    });
+    app = buildTestApp({}, banco.prisma, { llm }).app;
+
+    const res = await conversar('u1', 'Resume a aula e me dá um áudio dela');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('completed');
+    expect(res.body.artifacts.map((a: { tipo: string }) => a.tipo)).toEqual(['resumo', 'audio']);
+    expect(res.body.artifacts[1]).toMatchObject({ tipo: 'audio', origemTipo: 'resumo', estilo: 'animado' });
+    expect(res.body.artifacts[1].textoFinal).toContain('Redes de computadores');
+    expect(await banco.prisma.audioScript.count()).toBe(1);
+    expect(await usoDe('caracteres_tts')).toBe(0); // preparar não gasta voz: só o botão Ouvir gasta
+  });
+
+  it('CON-10: pedir áudio de um resumo de outra pessoa dá NOT_FOUND ao modelo e não cria áudio nem artifact', async () => {
+    const material = await banco.prisma.material.create({
+      data: { userId: 'u2', tipo: 'texto', titulo: 'Dela', textoCompleto: 'x' },
+    });
+    const dela = await banco.prisma.summary.create({
+      data: {
+        userId: 'u2',
+        materialId: material.id,
+        titulo: 'T',
+        resumo: 'R',
+        pontosChave: ['a', 'b', 'c'],
+        perguntasRevisao: ['p', 'q'],
+      },
+    });
+    montar([
+      step.toolCalls({ name: 'preparar_audio', args: { resumoId: dela.id } }),
+      step.text('Não encontrei esse resumo.'),
+    ]);
+
+    const res = await conversar('u1', 'Faz um áudio do resumo');
+
+    expect(res.status).toBe(200);
+    expect(res.body.artifacts).toEqual([]);
+    const [registro] = await chamadasDe(res.body.runId);
+    expect(registro?.erro).toMatchObject({ code: 'NOT_FOUND' });
+    expect(await banco.prisma.audioScript.count()).toBe(0);
+  });
+
   it('CON-01: execução sem resumo devolve artifacts vazio', async () => {
     montar([step.text('Você ainda não tem materiais.')]);
 
@@ -142,7 +197,8 @@ describe('Conteúdos: rota', () => {
   it('CON-13: nenhuma tool do agente altera ou exclui dados', () => {
     const nomes = criarConteudos(loadConfig({ NODE_ENV: 'test' })).tools.map((t) => t.name);
     expect(nomes.filter((n) => /apag|exclu|delet|remov|atualiz|edit|alter/.test(n))).toEqual([]);
-    expect(nomes).toContain('gerar_resumo'); // a única que cria; as demais só leem
+    expect(nomes).toContain('gerar_resumo'); // só gerar_resumo e preparar_audio criam; as demais só leem
+    expect(nomes).toContain('preparar_audio');
   });
 });
 
@@ -232,6 +288,7 @@ describe('Conteúdos: artifacts que não dá para ler', () => {
           return resumo(id);
         },
       },
+      audios: createAudioScriptService(banco.prisma),
       config,
     });
 

@@ -24,7 +24,7 @@ Contrato (prefixo `/api/v1`):
 |---|---|
 | `GET /audio/:id/wav` | 200 `audio/wav` com `Cache-Control: no-store`; 400 id que não é UUID; 401 sem sessão; 404 áudio inexistente ou de outra pessoa; 503 `AI_UNAVAILABLE` se o TTS falhar ou não estiver configurado |
 
-Ficam para depois, porque dependem de cards de outras pessoas: a tool `preparar_audio` (precisa do `defineTool`, HOM-02, e da definição do Agente de Conteúdos, MAR-07), o limite diário de caracteres com 429 (AV-04, precisa do `UsageService`, HOM-04) e o encaixe do player nos cartões da aba Conteúdos (MAR-09).
+Entraram depois, quando os cards de que dependiam ficaram prontos: a tool `preparar_audio` (CON-03, `AudioScriptService`) e o limite diário de caracteres com 429 (AV-04, `UsageService`). Fica para o MAR-09 o encaixe do player nos cartões da aba Conteúdos.
 
 ## 3. Requisitos (EARS)
 

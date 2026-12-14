@@ -3,6 +3,7 @@ import type { GerarResumoInput } from '../../modules/summaries/summary.service.j
 import type { ResumoSalvo } from '../../modules/summaries/summaries.schemas.js';
 import type { MaterialResumo, TrechoEncontrado } from '../../modules/materials/materials.schemas.js';
 import type { PropostaCriada, PropostaInput } from '../../modules/proposals/proposals.schemas.js';
+import type { AudioPreparado, PrepararAudioInput } from '../../modules/audio/audio.schemas.js';
 import type { ToolContext } from './define-tool.js';
 
 /**
@@ -41,6 +42,11 @@ export interface FocoParaTools {
  */
 export interface ResumosParaTools {
   gerar(userId: string, input: GerarResumoInput, signal?: AbortSignal): Promise<ResumoSalvo>;
+}
+
+/** Contrato que o AudioScriptService cumpre para a tool `preparar_audio`: salva o texto a narrar, sem chamar o TTS. */
+export interface AudiosParaTools {
+  preparar(userId: string, input: PrepararAudioInput): Promise<AudioPreparado>;
 }
 
 /** Material como a tool `listar_materiais` o recebe do service (sem o texto, com matéria e tamanho). */

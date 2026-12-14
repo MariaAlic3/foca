@@ -6,6 +6,7 @@ import type {
   FocoParaTools,
   MateriaisParaTools,
   PropostasParaTools,
+  AudiosParaTools,
   ResumosParaTools,
   TarefasParaTools,
 } from '../../agent/tools/index.js';
@@ -17,6 +18,7 @@ import type { LlmProvider } from '../../providers/llm/index.js';
 import type { FocusService } from '../focus/focus.service.js';
 import type { ProposalsService } from '../proposals/proposals.service.js';
 import type { SummaryService } from '../summaries/summary.service.js';
+import type { AudioScriptService } from '../audio/audio-script.service.js';
 import type { UsageGate } from '../usage/usage.service.js';
 import type {
   ArtifactDaExecucao,
@@ -38,6 +40,8 @@ export interface AgentServiceDeps {
   materials: MateriaisParaTools;
   /** O mesmo SummaryService da rota `POST /summaries`; `buscar` devolve os resumos criados como artifacts. */
   summaries: Pick<SummaryService, 'gerar' | 'buscar'>;
+  /** Áudios preparados (CON-03): a tool `preparar_audio` grava por aqui e `buscar` devolve o artifact. */
+  audios: Pick<AudioScriptService, 'preparar' | 'buscar'>;
   config: Pick<
     Config,
     | 'PLANNER_MAX_ITERATIONS'
@@ -139,25 +143,30 @@ export class AgentService {
   }
 
   /**
-   * Resumos que as `gerar_resumo` bem-sucedidas da execução criaram, na ordem. Um resultado sem id legível, ou um
-   * resumo que não dá para ler, é ignorado: os artifacts nunca derrubam a resposta de uma execução já concluída.
+   * Resumos e áudios que as `gerar_resumo` e `preparar_audio` bem-sucedidas da execução criaram, na ordem. Um
+   * resultado sem id legível, ou um conteúdo que não dá para ler, é ignorado: os artifacts nunca derrubam a resposta de uma execução já concluída.
    */
   private async artifactsDaExecucao(userId: string, runId: string): Promise<ArtifactDaExecucao[]> {
-    const { runs, summaries, logger } = this.deps;
+    const { runs, summaries, audios, logger } = this.deps;
     try {
       const run = await runs.buscar(userId, runId);
-      const ids = new Set<string>();
+      // Uma entrada por conteúdo criado (resumo ou áudio), na ordem das chamadas, sem repetir o mesmo id.
+      const criados = new Map<string, 'resumo' | 'audio'>();
       for (const chamada of run?.toolCalls ?? []) {
-        const id =
-          chamada.tool === 'gerar_resumo' && chamada.erro === null ? idDoResultado(chamada.resultado) : undefined;
-        if (id) ids.add(id);
+        const tipo = TIPO_DO_ARTIFACT[chamada.tool];
+        const id = tipo && chamada.erro === null ? idDoResultado(chamada.resultado) : undefined;
+        if (tipo && id) criados.set(id, tipo);
       }
       const artifacts: ArtifactDaExecucao[] = [];
-      for (const id of ids) {
+      for (const [id, tipo] of criados) {
         try {
-          artifacts.push({ tipo: 'resumo', ...(await summaries.buscar(userId, id)) });
+          artifacts.push(
+            tipo === 'resumo'
+              ? { tipo, ...(await summaries.buscar(userId, id)) }
+              : { tipo, ...(await audios.buscar(userId, id)) },
+          );
         } catch (falha) {
-          logger?.warn({ err: falha, runId }, 'resumo da execução não pôde ser lido como artifact');
+          logger?.warn({ err: falha, runId, tipo }, 'conteúdo da execução não pôde ser lido como artifact');
         }
       }
       return artifacts;
@@ -191,8 +200,12 @@ export class AgentService {
     };
   }
 
-  private servicosDeConteudos(): { materials: MateriaisParaTools; summaries: ResumosParaTools } {
-    return { materials: this.deps.materials, summaries: this.deps.summaries };
+  private servicosDeConteudos(): {
+    materials: MateriaisParaTools;
+    summaries: ResumosParaTools;
+    audios: AudiosParaTools;
+  } {
+    return { materials: this.deps.materials, summaries: this.deps.summaries, audios: this.deps.audios };
   }
 
   private servicosDasTools(): { tasks: TarefasParaTools; focus: FocoParaTools; proposals: PropostasParaTools } {
@@ -213,6 +226,9 @@ export class AgentService {
     };
   }
 }
+
+/** Tools de criação do Agente de Conteúdos e o tipo de cartão que cada uma gera. */
+const TIPO_DO_ARTIFACT: Record<string, 'resumo' | 'audio'> = { gerar_resumo: 'resumo', preparar_audio: 'audio' };
 
 /** `id` do resultado salvo de uma tool de criação, se for um texto legível; qualquer outro formato vira undefined. */
 function idDoResultado(resultado: unknown): string | undefined {
