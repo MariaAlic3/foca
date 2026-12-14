@@ -1,8 +1,6 @@
 import type { Eval } from '../tipos.js';
+import { evalsDeConteudos } from './conteudos.js';
 import { evalsDoPlanejador } from './planejador.js';
 
-/**
- * Todos os evals. Para acrescentar os do Agente de Conteúdos (C1 a C8), crie `casos/conteudos.ts`, exporte a lista
- * e some aqui; depois registre o executor do agente em `executar.ts` (veja docs/agentes/evals.md).
- */
-export const TODOS_OS_EVALS: Eval[] = [...evalsDoPlanejador];
+/** Todos os evals. Cada agente tem a sua lista em `casos/` e o seu executor em `executar.ts` (docs/agentes/evals.md). */
+export const TODOS_OS_EVALS: Eval[] = [...evalsDoPlanejador, ...evalsDeConteudos];
