@@ -1,3 +1,4 @@
+import { TelaDeConteudos } from './features/content/components/TelaDeConteudos';
 import { TelaDeMateriais } from './features/materials/components/TelaDeMateriais';
 import { TelaDoPlanejador } from './features/planner/components/TelaDoPlanejador';
 import { TelaDeFoco } from './features/focus/components/TelaDeFoco';
@@ -12,6 +13,7 @@ export function App() {
         Foco: <TelaDeFoco />,
         Materiais: <TelaDeMateriais />,
         Planejar: <TelaDoPlanejador />,
+        Conteúdos: <TelaDeConteudos />,
       }}
     />
   );

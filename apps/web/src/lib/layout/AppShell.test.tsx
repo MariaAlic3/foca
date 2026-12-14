@@ -70,19 +70,17 @@ describe('casca navegável', () => {
     expect(focadosNaNavegacao).toEqual(ABAS);
   });
 
-  // Materiais deixou de ser página vazia no MAR-06 (TelaDeMateriais.test.tsx) e Planejar no HOM-08.
-  it.each(['Conteúdos'])(
-    'FRO-03: a aba %s mostra página vazia com o nome da aba e a indicação de que chega em breve',
-    async (aba) => {
-      const usuario = userEvent.setup();
-      renderizarApp();
+  // Materiais deixou de ser página vazia no MAR-06, Planejar no HOM-08 e Conteúdos no MAR-09.
+  it('FRO-03: a aba Conteúdos mostra o título da aba e o chat do Agente de Conteúdos', async () => {
+    const usuario = userEvent.setup();
+    renderizarApp();
 
-      await usuario.click(screen.getByRole('button', { name: aba }));
+    await usuario.click(screen.getByRole('button', { name: 'Conteúdos' }));
 
-      expect(screen.getByRole('heading', { name: aba, level: 1 })).toBeInTheDocument();
-      expect(screen.getByText(/chega em breve/i)).toBeInTheDocument();
-    },
-  );
+    expect(screen.getByRole('heading', { name: 'Conteúdos', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeInTheDocument();
+    expect(screen.queryByText(/chega em breve/i)).not.toBeInTheDocument();
+  });
 
   it('PLA-17: trocar de aba não perde a conversa nem a proposta pendente do Planejador', async () => {
     const usuario = userEvent.setup();
