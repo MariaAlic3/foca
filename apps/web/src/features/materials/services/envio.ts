@@ -1,4 +1,4 @@
-import { comLimiteDeTempo, ErroApi, MENSAGEM_GENERICA, requisitarApi } from '@/lib/api/cliente';
+import { comLimiteDeTempo, ErroApi, executarNaApi, MENSAGEM_GENERICA, requisitarApi } from '@/lib/api/cliente';
 import { materialSchema, type Material } from '../types/material';
 
 /** Limites da API (MAT-01). A API continua sendo a autoridade; aqui só evitam um envio que já se sabe recusado. */
@@ -49,4 +49,9 @@ export function enviarArquivo(tipo: TipoDeArquivo, dados: { arquivo: File; titul
     (sinal) => requisitarApi(`/materials/${tipo}`, materialSchema, { metodo: 'POST', corpo, sinal }),
     LIMITE_DE_TEMPO_DO_ENVIO_MS,
   );
+}
+
+/** MMT-05: apaga o material e os trechos dele (204, sem corpo). */
+export function excluirMaterial(id: string): Promise<void> {
+  return executarNaApi(`/materials/${encodeURIComponent(id)}`, { metodo: 'DELETE' });
 }

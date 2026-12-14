@@ -13,6 +13,7 @@ import {
   type ResumoNaLista,
   type TamanhoDoResumo,
 } from '../types/material';
+import { ExcluirMaterial } from './ExcluirMaterial';
 import { ResumoExibido } from './ResumoExibido';
 
 export const AVISO_RESUMO_SALVO = 'A resposta demorou para chegar, mas o resumo foi salvo.';
@@ -186,6 +187,8 @@ export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
             {etapa === 'abrindo' ? 'Abrindo…' : aberto ? 'Ocultar resumo' : 'Ver resumo'}
           </Button>
         )}
+
+        <ExcluirMaterial id={material.id} titulo={material.titulo} />
       </div>
 
       {erro && (

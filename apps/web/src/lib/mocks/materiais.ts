@@ -113,6 +113,21 @@ function handlerDeArquivo(tipo: 'audio' | 'pdf'): HttpHandler {
 }
 
 export const handlersDeMateriais: HttpHandler[] = [
+  // MMT-05: 204 e some o material com os resumos dele; id desconhecido é 404, como a API.
+  http.delete(`${BASE}/materials/:id`, ({ params }) => {
+    const idPessoa = idDaPessoaNaSessao();
+    if (!idPessoa) return semSessao();
+    const dados = lerMateriaisDoMock(idPessoa);
+    if (!dados.materiais.some((m) => m.id === params.id)) {
+      return erro(404, 'NOT_FOUND', 'Material não encontrado.');
+    }
+    salvarMateriaisDoMock(idPessoa, {
+      materiais: dados.materiais.filter((m) => m.id !== params.id),
+      resumos: dados.resumos.filter((r) => r.materialId !== params.id),
+    });
+    return new HttpResponse(null, { status: 204 });
+  }),
+
   handlerDeArquivo('audio'),
   // MAT-01: salva só o material (o mock não guarda o texto). Resposta 201 com `caracteres`, como a API.
   http.post(`${BASE}/materials/text`, async ({ request }) => {
