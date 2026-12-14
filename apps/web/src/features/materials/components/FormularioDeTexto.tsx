@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { MicButton } from '@/features/voice/components/MicButton';
+import { acrescentarDitado } from '@/features/voice/services/texto';
 import { Button } from '@/lib/ui/button';
 import { Input } from '@/lib/ui/input';
 import { Label } from '@/lib/ui/label';
@@ -61,7 +63,15 @@ export function FormularioDeTexto() {
         />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor="material-texto-conteudo">Texto do material</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="material-texto-conteudo">Texto do material</Label>
+          <MicButton
+            campo="Texto do material"
+            aoTranscrever={(fala) => {
+              setTexto((atual) => acrescentarDitado(atual, fala));
+            }}
+          />
+        </div>
         <textarea
           id="material-texto-conteudo"
           rows={6}
