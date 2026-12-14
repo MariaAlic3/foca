@@ -7,6 +7,7 @@ import { Input } from '@/lib/ui/input';
 import { cn } from '@/lib/utils';
 import { useConversaDeConteudos, type MensagemDeConteudos } from '../hooks/useConversaDeConteudos';
 import { MAX_CARACTERES_DA_MENSAGEM } from '../types/conteudos';
+import { CartoesDeConteudo } from './CartoesDeConteudo';
 
 export const MENSAGEM_DE_ESPERA = 'Consultando seus materiais…';
 
@@ -44,6 +45,7 @@ function Balao({ mensagem }: { mensagem: MensagemDeConteudos }) {
         {/* Texto do modelo: sempre texto puro, nunca HTML. */}
         <span className="whitespace-pre-line break-words">{mensagem.texto}</span>
       </div>
+      <CartoesDeConteudo artifacts={mensagem.artifacts} />
     </li>
   );
 }
