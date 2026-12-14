@@ -1,8 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as renderizarBruto, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { chaveDoAvisoDeEnvio } from '../hooks/useAvisoDeEnvio';
 import { EnvioDeMaterial } from './EnvioDeMaterial';
+
+function render(ui: React.ReactElement) {
+  return renderizarBruto(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+}
 
 afterEach(() => {
   localStorage.clear();
