@@ -47,6 +47,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Guarda de segredos (spec GSE): chaves, URLs de banco com senha e arquivos .env nos arquivos versionados
+      - run: npm run secrets:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run db:migrate:deploy
@@ -115,7 +117,8 @@ jobs:
       - run: npm run docs:build
 
   evals:
-    # So em PR, para economizar a cota gratuita do Gemini. O Dependabot e PRs de
+    # So em PR, e so quando o PR mexe no que os evals testam (agentes, tools, prompts, provedor de IA, evals;
+    # tools/evals-relevantes.mjs), para economizar a cota gratuita do Gemini. O Dependabot e PRs de
     # fork nao recebem os secrets, entao nao rodam. Nao e check obrigatorio.
     if: >-
       github.event_name == 'pull_request'
@@ -129,17 +132,28 @@ jobs:
     env:
       AI_PROVIDER: gemini
       AI_MODEL: ${{ vars.AI_MODEL }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # Os evals nao geram audio nem transcrevem: STT e TTS ficam no fake
       STT_PROVIDER: fake
       TTS_PROVIDER: fake
     steps:
       - uses: actions/checkout@v7
+        with:
+          # O filtro compara com a base do PR
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Sem mudanca nos agentes, os passos abaixo sao pulados (o job fica verde e nao chama o Gemini)
+      - id: filtro
+        run: node tools/evals-relevantes.mjs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+      - if: steps.filtro.outputs.rodar == 'true'
+        run: npm ci
       # Ate a etapa dos agentes nao existe evals/ nem o script `npm run evals`
-      - if: hashFiles('evals/**') != ''
+      - if: steps.filtro.outputs.rodar == 'true' && hashFiles('evals/**') != ''
         run: npm run evals
+        env:
+          # A chave so existe neste passo (o filtro e o npm ci nao a recebem)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

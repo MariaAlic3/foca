@@ -57,6 +57,11 @@ export class FakeLlmProvider implements LlmProvider {
   constructor(
     steps: FakeStep[] = [],
     readonly model = 'fake',
+    /**
+     * Roteiro padrão: decide o passo quando a fila acaba, olhando a chamada (ver `fake-roteiro.ts`). Sem ele, fila
+     * vazia continua lançando erro. A API usa isso com AI_PROVIDER=fake (e2e e desenvolvimento sem cota).
+     */
+    private readonly roteiro?: (chamada: FakeCall) => FakeStep | undefined,
   ) {
     this.fila = [...steps];
   }
@@ -73,8 +78,9 @@ export class FakeLlmProvider implements LlmProvider {
   }
 
   async generate(params: GenerateParams): Promise<LlmResponse> {
-    this.calls.push({ kind: 'generate', params });
-    const passo = this.proximo(params.signal);
+    const chamada: FakeCall = { kind: 'generate', params };
+    this.calls.push(chamada);
+    const passo = this.proximo(params.signal, chamada);
     const entrada = params.messages.map((m) => m.content).join('\n');
 
     switch (passo.type) {
@@ -100,8 +106,9 @@ export class FakeLlmProvider implements LlmProvider {
   }
 
   async generateStructured<T>(params: GenerateStructuredParams<T>): Promise<StructuredResponse<T>> {
-    this.calls.push({ kind: 'generateStructured', params: params as GenerateStructuredParams<unknown> });
-    const passo = this.proximo(params.signal);
+    const chamada: FakeCall = { kind: 'generateStructured', params: params as GenerateStructuredParams<unknown> };
+    this.calls.push(chamada);
+    const passo = this.proximo(params.signal, chamada);
     const entrada = params.messages.map((m) => m.content).join('\n');
 
     switch (passo.type) {
@@ -120,11 +127,11 @@ export class FakeLlmProvider implements LlmProvider {
     }
   }
 
-  private proximo(signal: AbortSignal | undefined): FakeStep {
+  private proximo(signal: AbortSignal | undefined, chamada: FakeCall): FakeStep {
     if (signal?.aborted) {
       throw new AiUnavailableError(undefined, { cause: signal.reason });
     }
-    const passo = this.fila.shift();
+    const passo = this.fila.shift() ?? this.roteiro?.(chamada);
     if (!passo) {
       throw new Error('FakeLlmProvider: a fila de respostas acabou. Enfileire mais passos no teste.');
     }

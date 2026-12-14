@@ -29,7 +29,7 @@ const ICONES_DAS_ABAS: Record<Aba, LucideIcon> = {
   Conteúdos: Sparkles,
 };
 
-const ABAS_EM_BREVE: readonly Aba[] = ['Materiais', 'Planejar', 'Conteúdos'];
+const ABAS_EM_BREVE: readonly Aba[] = ['Materiais', 'Conteúdos'];
 
 interface PropsCasca {
   /** Conteúdo de cada aba que já tem tela própria; as demais mostram só o título. */

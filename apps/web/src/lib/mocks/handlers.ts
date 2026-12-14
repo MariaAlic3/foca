@@ -3,6 +3,7 @@ import { handlersDeAudio } from './audio';
 import { handlersDeAuth } from './auth';
 import { handlersDeFoco } from './foco';
 import { handlersDeMateriais } from './materiais';
+import { handlersDoPlanejador } from './planejador';
 import { handlersDeTarefas } from './tarefas';
 
 /**
@@ -21,4 +22,6 @@ export const handlers: HttpHandler[] = [
   ...handlersDeAudio,
   // MAR-06: materiais e resumos (botão Resumir). Sai quando os e2e do front usarem a API real.
   ...handlersDeMateriais,
+  // HOM-08: aba Planejar. Sai quando os e2e do front usarem a API real.
+  ...handlersDoPlanejador,
 ];

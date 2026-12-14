@@ -3,12 +3,15 @@ import { createLlmProvider } from '../apps/api/src/providers/llm/index.js';
 import { criarBancoDeTeste } from '../apps/api/src/test/banco.js';
 import { TODOS_OS_EVALS } from './casos/index.js';
 import { executarCaso, type ResultadoDoCaso } from './executar.js';
+import { comOrcamento, lerTeto } from './orcamento.js';
 
 /**
  * Runner de evals (`npm run evals`). Usa o provedor REAL de IA (AI_PROVIDER=gemini com GEMINI_API_KEY, o padrão, ou groq com GROQ_API_KEY), um Postgres em memória e dados fixos.
  *   npm run evals                 todos
  *   npm run evals -- --only P3    só os de código P3 (aceita vários: --only P1,P3)
  * Sai com código 1 se algum eval reprovar (depois de uma nova tentativa).
+ * Teto de chamadas ao modelo por rodada: EVALS_MAX_CALLS (padrão 60). Passou disso, o runner para sem chamar mais o
+ * provedor, para não estourar a cota da chave do Gemini do CI (spec CI-09).
  */
 function lerOnly(argumentos: string[]): string[] | undefined {
   const i = argumentos.indexOf('--only');
@@ -45,7 +48,8 @@ async function main(): Promise<number> {
 
   console.log(`Executando ${casos.length} caso(s) de eval\n`);
   const banco = await criarBancoDeTeste();
-  const llm = createLlmProvider(config);
+  const teto = lerTeto(ambiente.EVALS_MAX_CALLS);
+  const llm = comOrcamento(createLlmProvider(config), teto);
   const resultados: ResultadoDoCaso[] = [];
   try {
     for (const caso of casos) {
@@ -57,15 +61,23 @@ async function main(): Promise<number> {
       console.log(`      tools: ${r.ferramentas}`);
       r.falhasAnteriores.forEach((motivo, i) => console.log(`      tentativa ${i + 1} falhou: ${motivo}`));
       if (!r.ok) console.log(`      motivo: ${r.motivo}`);
+      if (llm.estourou()) break; // sem orçamento, os próximos casos só falhariam sem chamar o modelo
     }
   } finally {
     await banco.fechar();
   }
 
+  console.log(`\nChamadas ao modelo: ${String(llm.chamadasFeitas())} (teto ${String(teto)}).`);
+  if (llm.estourou()) {
+    console.log(
+      `Teto de chamadas atingido: a rodada parou para poupar a cota. Rode só os casos que faltam com --only ou aumente EVALS_MAX_CALLS.`,
+    );
+  }
   const falhas = resultados.filter((r) => !r.ok);
+  const incompleta = llm.estourou();
   console.log(`\n${resultados.length - falhas.length}/${resultados.length} evals passaram.`);
   if (falhas.length > 0) console.log(`Reprovados: ${falhas.map((f) => f.nome).join('; ')}`);
-  return falhas.length === 0 ? 0 : 1;
+  return falhas.length === 0 && !incompleta ? 0 : 1;
 }
 
 main().then(

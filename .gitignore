@@ -14,8 +14,17 @@ test-results/
 .env
 .env.*
 !.env.example
-.DS_Store
+!**/.env.example
 .neon
+.neon/
+# Chaves, certificados e credenciais (nunca versionar)
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+.DS_Store
 
 # Material de aulas pessoal (fora do projeto)
 aulas pda/

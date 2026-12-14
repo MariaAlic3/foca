@@ -43,7 +43,7 @@ describe('log seguro: redigir (TLM-07)', () => {
   });
 
   it('TLM-07: remove os padrões conhecidos mesmo sem o segredo configurado (AIza, key=, Bearer)', () => {
-    const texto = 'AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q e ?key=abc123def e Bearer abc.def-ghi';
+    const texto = 'AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q e ?key=abc123def e Bearer abc.def-ghi'; // secret-scan:allow (valor falso de teste)
     const limpo = redigir(texto);
     expect(limpo).not.toMatch(/AIza|abc123def|abc\.def/);
   });

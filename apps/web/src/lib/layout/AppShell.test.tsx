@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarSessaoNoMock, handlersDeAuth } from '@/lib/mocks/auth';
 import { handlersDeFoco } from '@/lib/mocks/foco';
 import { handlersDeMateriais } from '@/lib/mocks/materiais';
+import { handlersDoPlanejador } from '@/lib/mocks/planejador';
 import { handlersDeTarefas } from '@/lib/mocks/tarefas';
 import { instalarFetchDoMock } from '@/test/fetchDoMock';
 import { App } from '../../App';
@@ -12,7 +13,13 @@ import { criarListaDeMidia } from '../../test/matchMedia';
 
 // As abas Tarefas (GRA-04), Foco (GRA-06) e Materiais (MAR-06) consultam a API: o App precisa do provedor e do mock.
 beforeEach(() => {
-  instalarFetchDoMock([...handlersDeAuth, ...handlersDeTarefas, ...handlersDeFoco, ...handlersDeMateriais]);
+  instalarFetchDoMock([
+    ...handlersDeAuth,
+    ...handlersDeTarefas,
+    ...handlersDeFoco,
+    ...handlersDeMateriais,
+    ...handlersDoPlanejador,
+  ]);
   criarSessaoNoMock('ana@exemplo.com');
 });
 
@@ -63,8 +70,8 @@ describe('casca navegável', () => {
     expect(focadosNaNavegacao).toEqual(ABAS);
   });
 
-  // Materiais deixou de ser página vazia no MAR-06 (TelaDeMateriais.test.tsx).
-  it.each(['Planejar', 'Conteúdos'])(
+  // Materiais deixou de ser página vazia no MAR-06 (TelaDeMateriais.test.tsx) e Planejar no HOM-08.
+  it.each(['Conteúdos'])(
     'FRO-03: a aba %s mostra página vazia com o nome da aba e a indicação de que chega em breve',
     async (aba) => {
       const usuario = userEvent.setup();
@@ -76,6 +83,23 @@ describe('casca navegável', () => {
       expect(screen.getByText(/chega em breve/i)).toBeInTheDocument();
     },
   );
+
+  it('PLA-17: trocar de aba não perde a conversa nem a proposta pendente do Planejador', async () => {
+    const usuario = userEvent.setup();
+    renderizarApp();
+
+    await usuario.click(screen.getByRole('button', { name: 'Planejar' }));
+    await usuario.type(screen.getByRole('textbox', { name: 'Mensagem para o Planejador' }), 'Monte um plano');
+    await usuario.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByRole('region', { name: 'Proposta de plano' })).toBeVisible();
+
+    await usuario.click(screen.getByRole('button', { name: 'Tarefas' }));
+    expect(screen.getByRole('region', { name: 'Proposta de plano', hidden: true })).not.toBeVisible();
+    await usuario.click(screen.getByRole('button', { name: 'Planejar' }));
+
+    expect(screen.getByRole('region', { name: 'Proposta de plano' })).toBeVisible();
+    expect(screen.getByText('Monte um plano')).toBeVisible();
+  });
 
   it('TFO-05: trocar de aba dentro do FOCA não perde a sessão de foco aberta', async () => {
     const usuario = userEvent.setup();

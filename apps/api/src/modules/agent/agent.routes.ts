@@ -10,6 +10,7 @@ import { FocusRepository } from '../focus/focus.repository.js';
 import { FocusService } from '../focus/focus.service.js';
 import { MaterialsRepository } from '../materials/materials.repository.js';
 import { MaterialsService } from '../materials/materials.service.js';
+import { createAudioScriptService } from '../audio/audio-script.service.js';
 import { createProposalsService } from '../proposals/proposals.routes.js';
 import { createSummaryService } from '../summaries/summaries.routes.js';
 import { TasksRepository } from '../tasks/tasks.repository.js';
@@ -108,6 +109,7 @@ export function createAgentService(prisma: PrismaClient, deps: AgentModuleDeps):
     materials: new MaterialsService(new MaterialsRepository(prisma)),
     // O mesmo SummaryService da rota POST /summaries (CON-14): mesmo schema, mesmos limites e estornos.
     summaries: createSummaryService(prisma, deps),
+    audios: createAudioScriptService(prisma), // CON-03
     config: deps.config,
     ferramentasExtras: deps.ferramentasExtras,
     logger: deps.logger,

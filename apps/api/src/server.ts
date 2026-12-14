@@ -5,7 +5,8 @@ import { createLogger } from './lib/logger.js';
 import { iniciarSentry } from './lib/sentry.js';
 import { createPrismaClient } from './lib/prisma.js';
 import { createUsageService } from './modules/usage/usage.service.js';
-import { createLlmProvider } from './providers/llm/index.js';
+import { FakeLlmProvider, createLlmProvider } from './providers/llm/index.js';
+import { roteiroDoFake } from './providers/llm/fake-roteiro.js';
 import { createSttProvider } from './providers/stt/index.js';
 
 // Falha ao subir, com a lista de variáveis inválidas, se a configuração estiver errada.
@@ -44,6 +45,9 @@ function criarStt() {
 // Sem a chave do provedor de IA (GEMINI_API_KEY no padrão) em desenvolvimento a API sobe: listar e ler resumos funcionam e gerar responde 503 AI_UNAVAILABLE.
 function criarLlm() {
   try {
+    // Com AI_PROVIDER=fake (e2e da pilha real e desenvolvimento sem cota), o fake segue um roteiro fixo em vez de fila.
+    if (config.AI_PROVIDER === 'fake')
+      return new FakeLlmProvider([], config.AI_MODEL, (chamada) => roteiroDoFake(chamada));
     return createLlmProvider(config);
   } catch (erro) {
     logger.warn({ motivo: (erro as Error).message }, 'IA de texto indisponível: gerar resumo vai responder 503');

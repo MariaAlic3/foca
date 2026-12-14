@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { PORTA_API, PORTA_WEB, URL_API, URL_WEB, urlDoBancoDeTeste } from './support/ambiente';
+import { LIMITE_DO_PLANEJADOR, PORTA_API, PORTA_WEB, URL_API, URL_WEB, urlDoBancoDeTeste } from './support/ambiente';
 
 // Falha aqui, antes de subir qualquer servidor, se o banco de teste não estiver definido ou for perigoso.
 const bancoDeTeste = urlDoBancoDeTeste();
@@ -49,6 +49,9 @@ export default defineConfig({
         AI_PROVIDER: 'fake',
         STT_PROVIDER: 'fake',
         TTS_PROVIDER: 'fake',
+        // Limite diário baixo para o e2e do Planejador chegar nele sem esbarrar nos 10 por minuto das rotas de IA.
+        // Cada teste usa uma conta nova, então os outros testes (1 ou 2 execuções) não são afetados.
+        PLANNER_DAILY_LIMIT: String(LIMITE_DO_PLANEJADOR),
         // Cada teste cria uma conta: o limite contra força bruta (ANI-07) não pode barrar a suíte.
         AUTH_RATE_LIMIT_MAX: '100000',
         API_RATE_LIMIT_MAX: '100000',

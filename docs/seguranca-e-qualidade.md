@@ -15,7 +15,7 @@ Nenhuma arquitetura garante segurança, velocidade ou disponibilidade sozinha. E
 - Uploads (PDF e áudio): limite de tamanho, checagem do tipo pelo conteúdo do arquivo (assinatura, ex.: %PDF) e não só pela extensão, processamento em memória, arquivo descartado depois de virar texto
 - Texto extraído de PDF e transcrições são tratados como entrada não confiável: nunca viram HTML sem escapar, e chegam aos agentes entre delimitadores
 - CORS restrito ao domínio do front-end
-- Segredos apenas em variáveis de ambiente e nos GitHub Secrets, nunca no repositório; .env.example sem valores
+- Segredos apenas em variáveis de ambiente e nos GitHub Secrets, nunca no repositório; .env.example sem valores. A guarda `tools/secret-scan.mjs` (spec GSE) recusa no pre-commit e no CI chaves, URLs de banco com senha e arquivos `.env`
 - Erros sem expor detalhes internos ao cliente
 - Revisar cada rota usando o OWASP Top 10 como checklist (subagent revisor-de-autorizacao ajuda)
 - npm audit no CI e Dependabot ativo

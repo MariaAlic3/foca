@@ -19,10 +19,12 @@ O `ci.yml` roda cinco jobs: `quality` (lint, type check, migration em Postgres d
 | CI-01 | Quando houver um PR ou um push na main, o CI deve rodar lint, type check, migrations em um Postgres de container e os testes, sem pular nenhum passo por ausência de arquivos. | workflow                          |
 | CI-02 | Quando houver um PR ou um push na main, o CI deve rodar os testes e2e do front com AI_PROVIDER, STT_PROVIDER e TTS_PROVIDER iguais a fake.                                     | workflow                          |
 | CI-03 | Se o `npm audit` de apps/api ou apps/web apontar aviso alto ou crítico que não esteja em `tools/audit-allowlist.json`, ou cuja exceção esteja vencida, então o CI deve falhar. | unitário (`tools/audit.test.mjs`) |
-| CI-04 | Quando houver um PR, o CI deve rodar os evals dos agentes, exceto em PR do Dependabot e em PR de fork, que não recebem secrets.                                                | workflow                          |
+| CI-04 | Quando houver um PR que mexa nos agentes (CI-08), o CI deve rodar os evals dos agentes, exceto em PR do Dependabot e em PR de fork, que não recebem secrets.                  | workflow                          |
 | CI-05 | O CI deve ter permissão apenas de leitura no repositório e cancelar a execução anterior de um PR quando chegar um push novo.                                                   | workflow                          |
 | CI-06 | Quando um PR for aberto, o Gemini Code Assist deve resumi-lo e revisá-lo conforme `.gemini/styleguide.md`.                                                                     | manual (app instalado)            |
 | CI-07 | O sistema não deve aceitar push direto na main nem merge de PR sem os checks `quality`, `e2e`, `audit` e `docs` verdes.                                                        | manual (proteção de branch)       |
+| CI-08 | Se o PR não alterar agentes, tools, prompts, provedor de IA, modelo padrão, serviços usados pelas tools nem os próprios evals, então o job `evals` deve ser pulado sem chamar o Gemini e terminar verde. Mudança só em teste fora de `evals/` também não exige. | unitário (`tools/evals-relevantes.test.mjs`) |
+| CI-09 | Se uma rodada de evals passar de `EVALS_MAX_CALLS` chamadas ao modelo (padrão 60), então o runner deve recusar as chamadas seguintes sem acionar o provedor, mostrar quantas chamadas foram feitas e sair com código 1. | unitário (`evals/orcamento.test.ts`) |
 
 ## 4. Como responder aos comentários do agente
 

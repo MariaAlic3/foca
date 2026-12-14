@@ -1,1 +1,1 @@
-npm run lint && npm run typecheck && node tools/format-staged.mjs
+node tools/secret-scan.mjs && npm run lint && npm run typecheck && node tools/format-staged.mjs
