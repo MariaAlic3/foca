@@ -10,6 +10,8 @@ const CHAVE_CONTAS = 'foca-mock-contas';
 const CHAVE_SESSAO = 'foca-mock-sessao';
 // O curinga no início casa com qualquer origem (navegador, jsdom e Node).
 const BASE = '*/api/v1/auth';
+/** Token do mock: "mock-" mais o e-mail. Só existe no navegador de quem roda o mock. */
+const PREFIXO_DO_TOKEN = 'mock-';
 
 interface Conta {
   id: string;
@@ -125,6 +127,40 @@ export const handlersDeAuth: HttpHandler[] = [
     const email = localStorage.getItem(CHAVE_SESSAO);
     const conta = email ? lerContas()[email] : undefined;
     return HttpResponse.json(conta ? { session: sessaoDe(conta), user: usuarioDe(conta) } : null);
+  }),
+
+  // Recuperação de senha: a resposta é sempre a mesma (como a API real). Sem e-mail no mock, o link vai para o console.
+  http.post(`${BASE}/request-password-reset`, async ({ request }) => {
+    const corpo = (await request.json()) as { email?: string };
+    const email = corpo.email?.trim().toLowerCase() ?? '';
+    if (lerContas()[email]) {
+      console.info(
+        `[mock] Link de redefinição: ${window.location.origin}/?token=${PREFIXO_DO_TOKEN}${encodeURIComponent(email)}`,
+      );
+    }
+    return HttpResponse.json({
+      status: true,
+      message: 'If this email exists in our system, check your email for the reset link',
+    });
+  }),
+
+  http.post(`${BASE}/reset-password`, async ({ request }) => {
+    const corpo = (await request.json()) as { token?: string; newPassword?: string };
+    const senha = corpo.newPassword ?? '';
+    if (senha.length < 8) {
+      return erro(400, 'PASSWORD_TOO_SHORT', 'Password too short');
+    }
+    const token = corpo.token ?? '';
+    const email = token.startsWith(PREFIXO_DO_TOKEN) ? decodeURIComponent(token.slice(PREFIXO_DO_TOKEN.length)) : '';
+    const contas = lerContas();
+    const conta = contas[email];
+    if (!conta) {
+      return erro(400, 'INVALID_TOKEN', 'Invalid token');
+    }
+    localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: { ...conta, senha } }));
+    // Como a API real: redefinir encerra as sessões abertas.
+    localStorage.removeItem(CHAVE_SESSAO);
+    return HttpResponse.json({ status: true });
   }),
 
   http.post(`${BASE}/sign-out`, () => {
