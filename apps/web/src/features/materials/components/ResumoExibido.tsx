@@ -1,5 +1,10 @@
 import type { Resumo } from '../types/material';
 
+/** Texto lido pelo Ouvir do navegador: título, resumo e pontos-chave. */
+export function textoParaOuvir(resumo: Resumo): string {
+  return [resumo.titulo, resumo.resumo, ...resumo.pontosChave].join('. ');
+}
+
 /**
  * Título, resumo, pontos-chave e perguntas de revisão (RSF-06). Tudo entra como texto puro: o React escapa o
  * conteúdo, e o resumo vem de um modelo a partir de texto da pessoa, então nunca vira HTML (RSF-11).
