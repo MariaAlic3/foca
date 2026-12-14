@@ -24,11 +24,13 @@ interface PropsItemDeMaterial {
   material: Material;
   /** Resumos deste material, do mais recente ao mais antigo. */
   resumos: ResumoNaLista[];
+  /** Falso na aba Conteúdos, que só resume: excluir fica na aba Materiais. */
+  permitirExcluir?: boolean;
 }
 
 type Etapa = 'ocioso' | 'gerando' | 'conferindo' | 'abrindo';
 
-export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
+export function ItemDeMaterial({ material, resumos, permitirExcluir = true }: PropsItemDeMaterial) {
   const cliente = useQueryClient();
   const idDoGrupo = useId();
   const idDoResumo = useId();
@@ -188,7 +190,7 @@ export function ItemDeMaterial({ material, resumos }: PropsItemDeMaterial) {
           </Button>
         )}
 
-        <ExcluirMaterial id={material.id} titulo={material.titulo} />
+        {permitirExcluir && <ExcluirMaterial id={material.id} titulo={material.titulo} />}
       </div>
 
       {erro && (

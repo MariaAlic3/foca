@@ -6,16 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AVISO_SEM_RESPOSTA } from '@/features/planner/hooks/useConversa';
 import { criarSessaoNoMock, handlersDeAuth } from '@/lib/mocks/auth';
 import { handlersDeConteudos } from '@/lib/mocks/conteudos';
+import { handlersDeMateriais, salvarMateriaisDoMock } from '@/lib/mocks/materiais';
 import { instalarFetchDoMock } from '@/test/fetchDoMock';
 import { AVISO_RESUMO_PODE_TER_SIDO_SALVO } from '../hooks/useConversaDeConteudos';
 import { MENSAGEM_DE_ESPERA } from './ChatDeConteudos';
 import { TelaDeConteudos } from './TelaDeConteudos';
 
 let mock: ReturnType<typeof instalarFetchDoMock>;
+let idPessoa: string;
 
 beforeEach(() => {
-  mock = instalarFetchDoMock([...handlersDeAuth, ...handlersDeConteudos]);
-  criarSessaoNoMock('ana@exemplo.com');
+  mock = instalarFetchDoMock([...handlersDeAuth, ...handlersDeConteudos, ...handlersDeMateriais]);
+  idPessoa = criarSessaoNoMock('ana@exemplo.com');
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -38,6 +40,23 @@ async function pedir(mensagem: string) {
   await usuario.type(campo(), mensagem);
   await usuario.click(botaoEnviar());
   return usuario;
+}
+
+/** Chamadas ao agente feitas ao fetch falso. */
+function chamadasAoAgente(): number {
+  return vi.mocked(fetch).mock.calls.filter(([url]) => typeof url === 'string' && url.endsWith('/agent/conteudos/runs'))
+    .length;
+}
+
+/** Só o pedido ao agente falha como falha a rede; a lista de materiais segue o mock. */
+function falharAgentePorRede() {
+  const original = fetch;
+  const falso = vi.fn((entrada: RequestInfo | URL, init?: RequestInit) =>
+    typeof entrada === 'string' && entrada.endsWith('/agent/conteudos/runs')
+      ? Promise.reject(new TypeError('Failed to fetch'))
+      : original(entrada, init),
+  );
+  vi.stubGlobal('fetch', falso);
 }
 
 const erroDaApi = (status: number, code: string, message: string) =>
@@ -110,14 +129,13 @@ describe('aba Conteúdos: chat', () => {
   });
 
   it('CON-07: sem resposta (servidor acordando) mostra o aviso e não reenvia sozinho', async () => {
-    const fetchFalso = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
-    vi.stubGlobal('fetch', fetchFalso);
+    falharAgentePorRede();
     renderizar();
 
     await pedir('Resuma a aula');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(AVISO_SEM_RESPOSTA);
-    expect(fetchFalso).toHaveBeenCalledTimes(1);
+    expect(chamadasAoAgente()).toBe(1);
     expect(campo()).toBeEnabled();
   });
 
@@ -132,7 +150,6 @@ describe('aba Conteúdos: chat', () => {
 
   it('CON-01: mensagem acima de 2000 caracteres não é enviada', async () => {
     mock.usarHandler(erroDaApi(500, 'INTERNAL_ERROR', 'não deveria chamar'));
-    const fetchAntes = vi.mocked(fetch).mock.calls.length;
     renderizar();
     const usuario = userEvent.setup();
 
@@ -141,6 +158,40 @@ describe('aba Conteúdos: chat', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('passa de 2000 caracteres');
     expect(botaoEnviar()).toBeDisabled();
-    expect(vi.mocked(fetch).mock.calls.length).toBe(fetchAntes);
+    expect(chamadasAoAgente()).toBe(0);
+  });
+});
+
+describe('aba Conteúdos: Resumir em cada material', () => {
+  it('CON-14: cada material tem o botão Resumir e gera o resumo pelo mesmo POST /summaries', async () => {
+    renderizar();
+    const usuario = userEvent.setup();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Resumir Normalização em bancos de dados' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Resumo: Normalização em bancos de dados', level: 3 }),
+    ).toBeInTheDocument();
+    const posts = vi
+      .mocked(fetch)
+      .mock.calls.filter(
+        ([url, init]) => typeof url === 'string' && url.endsWith('/summaries') && init?.method === 'POST',
+      );
+    expect(posts).toHaveLength(1);
+  });
+
+  it('CON-13: a aba não oferece excluir material', async () => {
+    renderizar();
+
+    await screen.findByRole('button', { name: 'Resumir Normalização em bancos de dados' });
+
+    expect(screen.queryByRole('button', { name: /Excluir/ })).not.toBeInTheDocument();
+  });
+
+  it('CON-14: sem materiais, indica enviar na aba Materiais', async () => {
+    salvarMateriaisDoMock(idPessoa, { materiais: [], resumos: [] });
+    renderizar();
+
+    expect(await screen.findByText(/Envie um na aba Materiais/)).toBeInTheDocument();
   });
 });
