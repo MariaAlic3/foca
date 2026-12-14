@@ -123,7 +123,7 @@ describe('MAT-11: ditado no formulário de texto', () => {
     );
 
     await usuario.type(screen.getByLabelText('Texto do material'), 'Derivadas:');
-    await usuario.click(screen.getByRole('button', { name: 'Ditar no campo Texto do material' }));
+    await usuario.click(screen.getByRole('button', { name: 'Ditar no campo texto' }));
     act(() => {
       ditado.reconhecimento.falar('regra da cadeia');
     });

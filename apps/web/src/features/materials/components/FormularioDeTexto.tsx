@@ -66,7 +66,7 @@ export function FormularioDeTexto() {
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor="material-texto-conteudo">Texto do material</Label>
           <MicButton
-            campo="Texto do material"
+            campo="texto"
             aoTranscrever={(fala) => {
               setTexto((atual) => acrescentarDitado(atual, fala));
             }}
