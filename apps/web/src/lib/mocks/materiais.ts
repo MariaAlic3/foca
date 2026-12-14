@@ -79,7 +79,77 @@ function resumoDe(material: Material, tamanho: 'curto' | 'medio', agora: Date, i
   };
 }
 
+const corpoDoTextoSchema = z.object({
+  titulo: z.string().trim().min(1).max(200),
+  texto: z.string().trim().min(1).max(20_000),
+});
+
+/** MAT-04 e MAT-02: recebe o arquivo, não o guarda e cria só o material. Título vazio usa o nome do arquivo. */
+function handlerDeArquivo(tipo: 'audio' | 'pdf'): HttpHandler {
+  return http.post(`${BASE}/materials/${tipo}`, async ({ request }) => {
+    const idPessoa = idDaPessoaNaSessao();
+    if (!idPessoa) return semSessao();
+
+    const formulario = await request.formData().catch(() => undefined);
+    const arquivo = formulario?.get('arquivo');
+    if (!(arquivo instanceof File)) return erro(400, 'VALIDATION_ERROR', 'Dados inválidos: arquivo.');
+
+    const tituloInformado = formulario?.get('titulo');
+    const titulo =
+      typeof tituloInformado === 'string' && tituloInformado.trim()
+        ? tituloInformado.trim()
+        : arquivo.name.replace(/\.[^.]+$/, '');
+    const dados = lerMateriaisDoMock(idPessoa);
+    const material: Material = {
+      id: `material-${String(Date.now())}`,
+      tipo,
+      titulo,
+      subjectId: null,
+      criadoEm: new Date().toISOString(),
+    };
+    salvarMateriaisDoMock(idPessoa, { ...dados, materiais: [material, ...dados.materiais] });
+    return HttpResponse.json({ ...material, caracteres: 1200 }, { status: 201 });
+  });
+}
+
 export const handlersDeMateriais: HttpHandler[] = [
+  // MMT-05: 204 e some o material com os resumos dele; id desconhecido é 404, como a API.
+  http.delete(`${BASE}/materials/:id`, ({ params }) => {
+    const idPessoa = idDaPessoaNaSessao();
+    if (!idPessoa) return semSessao();
+    const dados = lerMateriaisDoMock(idPessoa);
+    if (!dados.materiais.some((m) => m.id === params.id)) {
+      return erro(404, 'NOT_FOUND', 'Material não encontrado.');
+    }
+    salvarMateriaisDoMock(idPessoa, {
+      materiais: dados.materiais.filter((m) => m.id !== params.id),
+      resumos: dados.resumos.filter((r) => r.materialId !== params.id),
+    });
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  handlerDeArquivo('audio'),
+  handlerDeArquivo('pdf'),
+  // MAT-01: salva só o material (o mock não guarda o texto). Resposta 201 com `caracteres`, como a API.
+  http.post(`${BASE}/materials/text`, async ({ request }) => {
+    const idPessoa = idDaPessoaNaSessao();
+    if (!idPessoa) return semSessao();
+
+    const corpo = corpoDoTextoSchema.safeParse(await request.json().catch(() => undefined));
+    if (!corpo.success) return erro(400, 'VALIDATION_ERROR', 'Dados inválidos: titulo, texto.');
+
+    const dados = lerMateriaisDoMock(idPessoa);
+    const material: Material = {
+      id: `material-${String(Date.now())}`,
+      tipo: 'texto',
+      titulo: corpo.data.titulo,
+      subjectId: null,
+      criadoEm: new Date().toISOString(),
+    };
+    salvarMateriaisDoMock(idPessoa, { ...dados, materiais: [material, ...dados.materiais] });
+    return HttpResponse.json({ ...material, caracteres: corpo.data.texto.length }, { status: 201 });
+  }),
+
   http.get(`${BASE}/materials`, () => {
     const idPessoa = idDaPessoaNaSessao();
     if (!idPessoa) return semSessao();

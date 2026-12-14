@@ -7,6 +7,7 @@ import { MENSAGEM_GENERICA } from '@/lib/api/cliente';
 import { criarSessaoNoMock, handlersDeAuth } from '@/lib/mocks/auth';
 import { handlersDeMateriais, salvarMateriaisDoMock } from '@/lib/mocks/materiais';
 import { instalarFetchDoMock } from '@/test/fetchDoMock';
+import { chaveDoAvisoDeEnvio } from '../hooks/useAvisoDeEnvio';
 import type { Material, Resumo } from '../types/material';
 import { AVISO_AINDA_GERANDO, AVISO_RESUMO_SALVO } from './ItemDeMaterial';
 import { TelaDeMateriais } from './TelaDeMateriais';
@@ -17,6 +18,8 @@ let idPessoa: string;
 beforeEach(() => {
   mock = instalarFetchDoMock([...handlersDeAuth, ...handlersDeMateriais]);
   idPessoa = criarSessaoNoMock('ana@exemplo.com');
+  // O aviso de privacidade (MAT-09) já foi confirmado: estes testes são da lista e do resumo.
+  localStorage.setItem(chaveDoAvisoDeEnvio(idPessoa), '1');
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -134,12 +137,12 @@ describe('TelaDeMateriais: lista', () => {
     expect(botaoDe('Tentar de novo')).toBeInTheDocument();
   });
 
-  it('RSF-03: sem materiais, mostra uma frase curta e nenhum botão Resumir nem ação de criar', async () => {
+  it('RSF-03: sem materiais, mostra uma frase curta e nenhum botão Resumir', async () => {
     salvarMateriaisDoMock(idPessoa, { materiais: [], resumos: [] });
     renderizar();
 
     expect(await screen.findByText('Você ainda não tem materiais.')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Resumir/ })).not.toBeInTheDocument();
   });
 
   it('RSF-04: erro da lista mostra a mensagem da API e, ao tentar de novo, carrega a lista', async () => {
