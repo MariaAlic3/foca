@@ -89,3 +89,59 @@ test.describe('botão Resumir', () => {
     await expect(page.getByRole('button', { name: /Resumir/ })).toHaveCount(0);
   });
 });
+
+test.describe('envio de materiais', () => {
+  test('MAT-09, MAT-01, MAT-04, MAT-02 e MMT-05: aviso antes do primeiro envio, texto, áudio, PDF e excluir', async ({
+    page,
+  }) => {
+    await criarContaEEntrar(page);
+    await abrirMateriais(page);
+
+    // MAT-09: antes de confirmar, só o aviso (com Google e Groq) aparece, sem formulário de envio.
+    const aviso = page.getByRole('region', { name: 'Antes de enviar seu material' });
+    await expect(aviso).toContainText('IA do Google (Gemini)');
+    await expect(aviso).toContainText('Groq');
+    await expect(page.getByRole('button', { name: 'Salvar texto' })).toHaveCount(0);
+    await aviso.getByRole('button', { name: 'Entendi, quero enviar' }).click();
+    await expect(aviso).toHaveCount(0);
+
+    // Depois de confirmar, o aviso não volta ao recarregar.
+    await page.reload();
+    await abrirMateriais(page);
+    await expect(page.getByRole('button', { name: 'Salvar texto' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Antes de enviar seu material' })).toHaveCount(0);
+
+    // MAT-01
+    await page.getByLabel('Título do texto').fill('Resumo de sistemas operacionais');
+    await page.getByLabel('Texto do material').fill('Processos, threads e escalonamento.');
+    await page.getByRole('button', { name: 'Salvar texto' }).click();
+    await expect(page.getByText('Material salvo.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Resumo de sistemas operacionais' })).toBeVisible();
+
+    // MAT-04
+    await page.getByLabel('Arquivo de áudio').setInputFiles({
+      name: 'aula-de-redes.mp3',
+      mimeType: 'audio/mpeg',
+      buffer: Buffer.from('audio'),
+    });
+    await page.getByRole('button', { name: 'Enviar áudio' }).click();
+    await expect(page.getByText('Áudio transcrito e salvo como material.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'aula-de-redes' })).toBeVisible();
+
+    // MAT-02
+    await page.getByLabel('Arquivo PDF').setInputFiles({
+      name: 'apostila.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4'),
+    });
+    await page.getByLabel('Título (opcional)').last().fill('Apostila de banco de dados');
+    await page.getByRole('button', { name: 'Enviar PDF' }).click();
+    await expect(page.getByText('PDF lido e salvo como material.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Apostila de banco de dados' })).toBeVisible();
+
+    // MMT-05
+    await page.getByRole('button', { name: 'Excluir Resumo de sistemas operacionais' }).click();
+    await page.getByRole('button', { name: 'Sim, excluir Resumo de sistemas operacionais' }).click();
+    await expect(page.getByRole('heading', { name: 'Resumo de sistemas operacionais' })).toHaveCount(0);
+  });
+});
