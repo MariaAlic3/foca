@@ -15,7 +15,7 @@ export function MateriaisParaResumir() {
         {({ materiais, resumos }) =>
           materiais.length === 0 ? (
             <p className="rounded-lg border border-dashed p-6 text-sm">
-              Você ainda não tem materiais. Envie um na aba Materiais para resumir.
+              Nenhum material para resumir. Envie um na aba Materiais.
             </p>
           ) : (
             <ul className="flex flex-col gap-3">
