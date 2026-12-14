@@ -1,4 +1,4 @@
-import { ErroApi, MENSAGEM_GENERICA, requisitarApi } from '@/lib/api/cliente';
+import { comLimiteDeTempo, ErroApi, MENSAGEM_GENERICA, requisitarApi } from '@/lib/api/cliente';
 import { materialSchema, type Material } from '../types/material';
 
 /** Limites da API (MAT-01). A API continua sendo a autoridade; aqui só evitam um envio que já se sabe recusado. */
@@ -30,4 +30,23 @@ export function descreverFalhaNoEnvio(falha: unknown): ResultadoDeFalhaNoEnvio {
       : { mensagem: falha.mensagem, talvezSalvou: false };
   }
   return { mensagem: MENSAGEM_GENERICA, talvezSalvou: false };
+}
+
+export type TipoDeArquivo = 'audio' | 'pdf';
+
+/** A transcrição de um áudio longo demora: o limite é maior que o dos 90 s de uma consulta comum. */
+const LIMITE_DE_TEMPO_DO_ENVIO_MS = 150_000;
+
+/**
+ * MAT-04 e MAT-02: envia um arquivo em `multipart/form-data` (campo `arquivo`, título opcional). O arquivo é
+ * processado em memória pela API e descartado. Sem resposta dentro do limite, rejeita como falta de resposta.
+ */
+export function enviarArquivo(tipo: TipoDeArquivo, dados: { arquivo: File; titulo: string }): Promise<Material> {
+  const corpo = new FormData();
+  corpo.append('arquivo', dados.arquivo);
+  if (dados.titulo.trim()) corpo.append('titulo', dados.titulo.trim());
+  return comLimiteDeTempo(
+    (sinal) => requisitarApi(`/materials/${tipo}`, materialSchema, { metodo: 'POST', corpo, sinal }),
+    LIMITE_DE_TEMPO_DO_ENVIO_MS,
+  );
 }

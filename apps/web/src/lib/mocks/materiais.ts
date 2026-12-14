@@ -84,7 +84,36 @@ const corpoDoTextoSchema = z.object({
   texto: z.string().trim().min(1).max(20_000),
 });
 
+/** MAT-04 e MAT-02: recebe o arquivo, não o guarda e cria só o material. Título vazio usa o nome do arquivo. */
+function handlerDeArquivo(tipo: 'audio' | 'pdf'): HttpHandler {
+  return http.post(`${BASE}/materials/${tipo}`, async ({ request }) => {
+    const idPessoa = idDaPessoaNaSessao();
+    if (!idPessoa) return semSessao();
+
+    const formulario = await request.formData().catch(() => undefined);
+    const arquivo = formulario?.get('arquivo');
+    if (!(arquivo instanceof File)) return erro(400, 'VALIDATION_ERROR', 'Dados inválidos: arquivo.');
+
+    const tituloInformado = formulario?.get('titulo');
+    const titulo =
+      typeof tituloInformado === 'string' && tituloInformado.trim()
+        ? tituloInformado.trim()
+        : arquivo.name.replace(/\.[^.]+$/, '');
+    const dados = lerMateriaisDoMock(idPessoa);
+    const material: Material = {
+      id: `material-${String(Date.now())}`,
+      tipo,
+      titulo,
+      subjectId: null,
+      criadoEm: new Date().toISOString(),
+    };
+    salvarMateriaisDoMock(idPessoa, { ...dados, materiais: [material, ...dados.materiais] });
+    return HttpResponse.json({ ...material, caracteres: 1200 }, { status: 201 });
+  });
+}
+
 export const handlersDeMateriais: HttpHandler[] = [
+  handlerDeArquivo('audio'),
   // MAT-01: salva só o material (o mock não guarda o texto). Resposta 201 com `caracteres`, como a API.
   http.post(`${BASE}/materials/text`, async ({ request }) => {
     const idPessoa = idDaPessoaNaSessao();

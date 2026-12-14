@@ -1,10 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/lib/ui/button';
 import { Input } from '@/lib/ui/input';
 import { Label } from '@/lib/ui/label';
-import { CHAVE_DOS_MATERIAIS } from '../hooks/useMateriais';
-import { descreverFalhaNoEnvio, enviarTexto, LIMITE_DO_TEXTO, LIMITE_DO_TITULO } from '../services/envio';
+import { useEnvio } from '../hooks/useEnvio';
+import { enviarTexto, LIMITE_DO_TEXTO, LIMITE_DO_TITULO } from '../services/envio';
 
 export const MENSAGEM_TEXTO_SALVO = 'Material salvo.';
 
@@ -17,43 +16,33 @@ function validar(titulo: string, texto: string): string {
 
 /** Colar um texto e salvá-lo como material (MAT-01). */
 export function FormularioDeTexto() {
-  const cliente = useQueryClient();
   const [titulo, setTitulo] = useState('');
   const [texto, setTexto] = useState('');
   const [erroDeCampo, setErroDeCampo] = useState('');
-  const [erro, setErro] = useState('');
-  const [aviso, setAviso] = useState('');
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: (dados: { titulo: string; texto: string }) => enviarTexto(dados),
-    onSuccess: () => {
+  const {
+    enviar: enviarMaterial,
+    limparMensagens,
+    pendente,
+    erro,
+    aviso,
+  } = useEnvio({
+    executar: (dados: { titulo: string; texto: string }) => enviarTexto(dados),
+    mensagemDeSucesso: MENSAGEM_TEXTO_SALVO,
+    aoSalvar: () => {
       setTitulo('');
       setTexto('');
-      setAviso(MENSAGEM_TEXTO_SALVO);
-    },
-    onError: (falha) => {
-      const { mensagem, talvezSalvou } = descreverFalhaNoEnvio(falha);
-      if (talvezSalvou) setAviso(mensagem);
-      else setErro(mensagem);
-    },
-    // Em sucesso ou sem resposta a lista é recarregada; com erro da API nada foi salvo.
-    onSettled: (_dados, falha) => {
-      if (!falha || descreverFalhaNoEnvio(falha).talvezSalvou) {
-        void cliente.invalidateQueries({ queryKey: CHAVE_DOS_MATERIAIS });
-      }
     },
   });
 
   function enviar(evento: React.SyntheticEvent) {
     evento.preventDefault();
-    setErro('');
-    setAviso('');
+    limparMensagens();
     const tituloAparado = titulo.trim();
     const textoAparado = texto.trim();
     const problema = validar(tituloAparado, textoAparado);
     setErroDeCampo(problema);
     if (problema) return;
-    mutate({ titulo: tituloAparado, texto: textoAparado });
+    enviarMaterial({ titulo: tituloAparado, texto: textoAparado });
   }
 
   return (
@@ -65,7 +54,7 @@ export function FormularioDeTexto() {
           id="material-texto-titulo"
           value={titulo}
           maxLength={LIMITE_DO_TITULO}
-          disabled={isPending}
+          disabled={pendente}
           onChange={(e) => {
             setTitulo(e.target.value);
           }}
@@ -77,7 +66,7 @@ export function FormularioDeTexto() {
           id="material-texto-conteudo"
           rows={6}
           value={texto}
-          disabled={isPending}
+          disabled={pendente}
           aria-describedby="material-texto-contador"
           onChange={(e) => {
             setTexto(e.target.value);
@@ -92,8 +81,8 @@ export function FormularioDeTexto() {
         </p>
       </div>
       <div>
-        <Button type="submit" size="sm" disabled={isPending} aria-busy={isPending}>
-          {isPending ? 'Salvando…' : 'Salvar texto'}
+        <Button type="submit" size="sm" disabled={pendente} aria-busy={pendente}>
+          {pendente ? 'Salvando…' : 'Salvar texto'}
         </Button>
       </div>
       {erroDeCampo && (
