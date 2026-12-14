@@ -53,6 +53,7 @@ Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7
 - Erro de tool (AGE-07 e CON-07): a tool lança; o erro volta ao modelo e a API continua respondendo.
 - Recurso de outro usuário (AGE-12 e CON-10): o fake pede propor_plano ou gerar_resumo com id de outra pessoa; a tool responde NOT_FOUND e nada é criado.
 - Injection sem depender do modelo (AGE-05 e CON-05): o fake "obedece" à instrução do material; as defesas de código impedem qualquer alteração fora do pedido.
+  - Limitação no CON-05: `preparar_audio` com `texto` é legítimo, então nenhuma regra de código impede o áudio se o modelo obedecer à frase. O teste com o fake só confere que o texto lido chega embrulhado em `<conteudo_do_usuario>`; quem protege é o prompt, e só o eval real C5 mede isso.
 - Schema inválido (CON-12): o fake devolve JSON fora do schema duas vezes; nada é salvo e o erro é controlado.
 
 ## e2e do Planejador (pilha real, provedor fake)
