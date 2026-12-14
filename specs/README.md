@@ -27,6 +27,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | ANI-01-base-api.md | Base da API (tarefa ANI-01): config, erro padrão, requireAuth, health e registro de módulos | API |
 | ANI-09-privacidade.md | Política de privacidade (tarefa ANI-09): política, link no front e aviso de envio | PRI |
 | ANI-06-publicacao.md | Publicação e monitoramento (tarefa ANI-06): Render, Vercel, Pages, Sentry sem dados pessoais e backup | SEN, DEP |
+| SES-recuperacao-de-senha.md | Mostrar a senha e recuperação de senha por e-mail: `EmailProvider`, rotas do Better Auth e telas | AUT, SES |
 | ANI-05-autenticacao.md | Autenticação com Better Auth (tarefa ANI-05): cadastro, login, sessão e chave estrangeira de userId | SES |
 | ANI-07-seguranca.md | Segurança transversal (tarefa ANI-07): helmet, rate limit, OpenAPI e modelo de teste de autorização | SEG |
 | ANI-02-schema-prisma.md | Banco de dados (tarefa ANI-02): schema Prisma, migration inicial, busca em português e seed | DB |
