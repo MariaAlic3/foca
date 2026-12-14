@@ -79,7 +79,32 @@ function resumoDe(material: Material, tamanho: 'curto' | 'medio', agora: Date, i
   };
 }
 
+const corpoDoTextoSchema = z.object({
+  titulo: z.string().trim().min(1).max(200),
+  texto: z.string().trim().min(1).max(20_000),
+});
+
 export const handlersDeMateriais: HttpHandler[] = [
+  // MAT-01: salva só o material (o mock não guarda o texto). Resposta 201 com `caracteres`, como a API.
+  http.post(`${BASE}/materials/text`, async ({ request }) => {
+    const idPessoa = idDaPessoaNaSessao();
+    if (!idPessoa) return semSessao();
+
+    const corpo = corpoDoTextoSchema.safeParse(await request.json().catch(() => undefined));
+    if (!corpo.success) return erro(400, 'VALIDATION_ERROR', 'Dados inválidos: titulo, texto.');
+
+    const dados = lerMateriaisDoMock(idPessoa);
+    const material: Material = {
+      id: `material-${String(Date.now())}`,
+      tipo: 'texto',
+      titulo: corpo.data.titulo,
+      subjectId: null,
+      criadoEm: new Date().toISOString(),
+    };
+    salvarMateriaisDoMock(idPessoa, { ...dados, materiais: [material, ...dados.materiais] });
+    return HttpResponse.json({ ...material, caracteres: corpo.data.texto.length }, { status: 201 });
+  }),
+
   http.get(`${BASE}/materials`, () => {
     const idPessoa = idDaPessoaNaSessao();
     if (!idPessoa) return semSessao();

@@ -1,5 +1,6 @@
 import { AvisoDeEnvio } from '@/features/privacidade/AvisoDeEnvio';
 import { useAvisoDeEnvio } from '../hooks/useAvisoDeEnvio';
+import { FormularioDeTexto } from './FormularioDeTexto';
 
 interface PropsEnvioDeMaterial {
   idPessoa: string;
@@ -10,5 +11,5 @@ export function EnvioDeMaterial({ idPessoa }: PropsEnvioDeMaterial) {
   const { confirmado, confirmar } = useAvisoDeEnvio(idPessoa);
 
   if (!confirmado) return <AvisoDeEnvio aoConfirmar={confirmar} />;
-  return null;
+  return <FormularioDeTexto />;
 }
