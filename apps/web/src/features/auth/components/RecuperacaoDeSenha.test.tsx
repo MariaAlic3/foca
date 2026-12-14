@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handlersDeAuth } from '@/lib/mocks/auth';
+import { handlersDeAuth, resumoDaSenhaDoMock } from '@/lib/mocks/auth';
 import { instalarFetchDoMock } from '@/test/fetchDoMock';
 import { AVISO_DE_LINK_ENVIADO } from './FormularioDeRecuperacao';
 import { AVISO_DE_LINK_VENCIDO, AVISO_DE_SENHA_ALTERADA } from './PortaoDeSessao';
@@ -31,8 +31,12 @@ async function renderizar() {
 }
 
 /** Cria a conta direto no mock e tira a sessão, como quem já se cadastrou e saiu. */
-function criarContaSemSessao(email: string, senha: string) {
-  localStorage.setItem('foca-mock-contas', JSON.stringify({ [email]: { id: 'usuario-1', email, senha, name: email } }));
+async function criarContaSemSessao(email: string, senha: string) {
+  const senhaHash = await resumoDaSenhaDoMock(senha);
+  localStorage.setItem(
+    'foca-mock-contas',
+    JSON.stringify({ [email]: { id: 'usuario-1', email, senhaHash, name: email } }),
+  );
 }
 
 describe('recuperação de senha', () => {
@@ -50,7 +54,7 @@ describe('recuperação de senha', () => {
   });
 
   it('AUT-09: a resposta é a mesma para e-mail com conta e sem conta (não revela quem tem conta)', async () => {
-    criarContaSemSessao('ana@exemplo.com', 'senha-antiga-1');
+    await criarContaSemSessao('ana@exemplo.com', 'senha-antiga-1');
     const usuario = userEvent.setup();
     await renderizar();
     await usuario.click(await screen.findByRole('button', { name: 'Esqueci minha senha' }));
@@ -82,7 +86,7 @@ describe('recuperação de senha', () => {
   });
 
   it('AUT-10: o link do e-mail abre a tela de nova senha, e o token sai do endereço', async () => {
-    criarContaSemSessao('ana@exemplo.com', 'senha-antiga-1');
+    await criarContaSemSessao('ana@exemplo.com', 'senha-antiga-1');
     window.history.replaceState(null, '', '/?token=mock-ana%40exemplo.com');
 
     await renderizar();
@@ -92,7 +96,7 @@ describe('recuperação de senha', () => {
   });
 
   it('AUT-10: com a nova senha, volta ao login com o aviso, a nova entra e a antiga não', async () => {
-    criarContaSemSessao('ana@exemplo.com', 'senha-antiga-1');
+    await criarContaSemSessao('ana@exemplo.com', 'senha-antiga-1');
     window.history.replaceState(null, '', '/?token=mock-ana%40exemplo.com');
     const usuario = userEvent.setup();
     await renderizar();
@@ -115,7 +119,7 @@ describe('recuperação de senha', () => {
   });
 
   it('AUT-10: senha com menos de 8 caracteres é recusada na tela, antes de chamar a API', async () => {
-    criarContaSemSessao('ana@exemplo.com', 'senha-antiga-1');
+    await criarContaSemSessao('ana@exemplo.com', 'senha-antiga-1');
     window.history.replaceState(null, '', '/?token=mock-ana%40exemplo.com');
     const usuario = userEvent.setup();
     await renderizar();

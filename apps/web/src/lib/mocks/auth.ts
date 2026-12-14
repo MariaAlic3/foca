@@ -4,7 +4,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
  * TODO(ANI-05): mock de sessão do GRA-02. Imita as rotas do Better Auth (/api/v1/auth/*) com
  * contas e sessão no localStorage do navegador. Quando a autenticação real entrar, basta tirar
  * `handlersDeAuth` de handlers.ts (ou desligar VITE_USAR_MOCK): o front não muda.
- * Só para desenvolvimento: a senha fica em texto puro no localStorage de quem roda o mock.
+ * Só para desenvolvimento. A senha nunca é guardada: o localStorage recebe só o resumo PBKDF2 dela (`resumoDaSenhaDoMock`).
  */
 const CHAVE_CONTAS = 'foca-mock-contas';
 const CHAVE_SESSAO = 'foca-mock-sessao';
@@ -16,8 +16,20 @@ const PREFIXO_DO_TOKEN = 'mock-';
 interface Conta {
   id: string;
   email: string;
-  senha: string;
+  /** Resumo PBKDF2 da senha, nunca a senha. Vazio quando a conta foi criada direto pelos testes. */
+  senhaHash: string;
   name: string;
+}
+
+/** Resumo PBKDF2-SHA-256 da senha (sal fixo: é um mock). Assim o localStorage nunca guarda a senha em texto puro. */
+export async function resumoDaSenhaDoMock(senha: string): Promise<string> {
+  const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('foca-mock'), iterations: 10_000 },
+    chave,
+    256,
+  );
+  return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function lerContas(): Record<string, Conta> {
@@ -46,7 +58,7 @@ export function criarSessaoNoMock(email: string): string {
   const conta = contas[email] ?? {
     id: `usuario-${String(Object.keys(contas).length + 1)}`,
     email,
-    senha: 'senha-de-teste',
+    senhaHash: '',
     name: email,
   };
   localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: conta }));
@@ -104,7 +116,7 @@ export const handlersDeAuth: HttpHandler[] = [
     const conta: Conta = {
       id: `usuario-${String(Object.keys(contas).length + 1)}`,
       email,
-      senha,
+      senhaHash: await resumoDaSenhaDoMock(senha),
       name: corpo.name ?? email,
     };
     localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: conta }));
@@ -116,7 +128,7 @@ export const handlersDeAuth: HttpHandler[] = [
     const corpo = (await request.json()) as CorpoDeAcesso;
     const email = corpo.email?.trim().toLowerCase() ?? '';
     const conta = lerContas()[email];
-    if (!conta || conta.senha !== corpo.password) {
+    if (!conta || !conta.senhaHash || conta.senhaHash !== (await resumoDaSenhaDoMock(corpo.password ?? ''))) {
       return erro(401, 'INVALID_EMAIL_OR_PASSWORD', 'Invalid email or password');
     }
     localStorage.setItem(CHAVE_SESSAO, email);
@@ -157,7 +169,10 @@ export const handlersDeAuth: HttpHandler[] = [
     if (!conta) {
       return erro(400, 'INVALID_TOKEN', 'Invalid token');
     }
-    localStorage.setItem(CHAVE_CONTAS, JSON.stringify({ ...contas, [email]: { ...conta, senha } }));
+    localStorage.setItem(
+      CHAVE_CONTAS,
+      JSON.stringify({ ...contas, [email]: { ...conta, senhaHash: await resumoDaSenhaDoMock(senha) } }),
+    );
     // Como a API real: redefinir encerra as sessões abertas.
     localStorage.removeItem(CHAVE_SESSAO);
     return HttpResponse.json({ status: true });
