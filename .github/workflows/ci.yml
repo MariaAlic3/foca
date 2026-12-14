@@ -47,6 +47,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Guarda de segredos (spec GSE): chaves, URLs de banco com senha e arquivos .env nos arquivos versionados
+      - run: npm run secrets:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run db:migrate:deploy

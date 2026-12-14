@@ -28,6 +28,7 @@ O Vite é exato (`8.4.2`) em `apps/web`, no `devDependencies` e no `overrides` d
 | `npm run db:migrate` | `prisma migrate dev` em apps/api |
 | `npm run db:migrate:deploy` | `prisma migrate deploy` (CI e produção) |
 | `npm run db:studio` | Prisma Studio |
+| `npm run secrets:check` | Guarda de segredos (spec GSE): procura chaves, URLs de banco com senha e arquivos `.env` nos arquivos versionados. O `pre-commit` roda a mesma checagem nos arquivos do commit |
 | `npm run audit:ci` | Auditoria de dependências (bloqueia aviso alto ou crítico fora de `tools/audit-allowlist.json`) |
 | `npm run db:seed` | Dados de demonstração (usuário `usuario-demo`; não roda em produção; pode repetir) |
 | `npm run agent:log -- <runId>` | Mostra uma execução de agente passo a passo (precisa de `DATABASE_URL`) |
@@ -35,7 +36,7 @@ O Vite é exato (`8.4.2`) em `apps/web`, no `devDependencies` e no `overrides` d
 | `npm run docs:dev` | Site da documentação em modo desenvolvimento (Docusaurus) |
 | `npm run docs:build` | Gera o site; falha se houver link quebrado |
 
-Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda no `pre-commit` lint, type check e a conferência do Prettier nos arquivos do commit; no `commit-msg`, roda o commitlint (`commitlint.config.mjs`). Se o `pre-commit` reclamar do Prettier, rode `npm run format` e faça `git add` de novo. Nunca use `--no-verify`.
+Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda no `pre-commit` a guarda de segredos, lint, type check e a conferência do Prettier nos arquivos do commit; no `commit-msg`, roda o commitlint (`commitlint.config.mjs`). Se o `pre-commit` reclamar do Prettier, rode `npm run format` e faça `git add` de novo. Nunca use `--no-verify`.
 
 ## Fluxo de Git (GitHub Flow)
 - Antes de codar uma feature ou correção, crie uma branch a partir da `main` atualizada. Nunca faça código ou commit direto na `main`.
@@ -127,7 +128,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 
 ## Nunca
 - Chamar o LLM ou guardar chaves no front-end
-- Commitar .env ou segredos
+- Commitar .env ou segredos (chaves só no `.env` da raiz; o `.env.example` fica sempre com valores vazios; o `pre-commit` e o CI recusam o resto, `tools/secret-scan.mjs`)
 - Montar SQL concatenando texto
 - Criar tool que exclua dados ou que altere dados sem passar por proposta confirmada
 - Chamar Groq ou Gemini fora de apps/api/src/providers

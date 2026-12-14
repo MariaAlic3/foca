@@ -39,6 +39,7 @@ Cada critério tem um ID (ex.: TAR-04). Todo teste que valida um critério come�
 | MAR-03-transcricao-audio.md | Transcrição de áudio em material (tarefa MAR-03): provedor STT, upload em memória e limite diário | MAU |
 | LLM-01-tempo-limite.md | Tempo limite das chamadas ao modelo: por chamada, total do pedido de resumo, sem repetição e log seguro | TLM |
 | HOM-08-aba-planejar.md | Aba Planejar (tarefa HOM-08): chat do Planejador, indicador de progresso, cartão de proposta com Confirmar e Rejeitar e erros 429 e 503 | PLA |
+| GSE-guarda-de-segredos.md | Guarda de segredos: pre-commit e CI recusam chaves, URLs de banco com senha e arquivos `.env` | GSE |
 | tarefas.md | Login e tarefas | TAR |
 | foco.md | Timer de foco | FOC |
 | agente-planejador.md | Agente Planejador | AGE |
