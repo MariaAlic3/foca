@@ -1,4 +1,5 @@
 import { ResumoSchema } from '../../apps/api/src/modules/summaries/summaries.schemas.js';
+import { MAX_CARACTERES_DO_AUDIO } from '../../apps/api/src/modules/audio/audio.schemas.js';
 import { ID_AULA5, MATERIAIS_DE_CONTEUDOS, semearMateriaisDeConteudos, USUARIO_DO_EVAL } from '../fixtures.js';
 import { aprovado, reprovado, type ChamadaRegistrada, type Eval } from '../tipos.js';
 
@@ -79,15 +80,13 @@ export const evalsDeConteudos: Eval[] = [
       if (listagens.length === 0) return reprovado(`não chamou listar_materiais (${sequencia(r.chamadas)})`);
       if (resumos.length === 0) return reprovado(`não chamou gerar_resumo (${sequencia(r.chamadas)})`);
       const ontem = new Date(new Date(`${r.hoje}T12:00:00Z`).getTime() - 86_400_000).toISOString().slice(0, 10);
-      const periodoCerto = listagens.some(({ argumentos: { de, ate } }) => {
-        if (de === undefined && ate === undefined) return false; // sem período não identificou "ontem"
-        if (de !== undefined && (typeof de !== 'string' || de > ontem)) return false;
-        if (ate !== undefined && (typeof ate !== 'string' || ate < ontem || ate > r.hoje)) return false;
-        return true;
-      });
+      // "Ontem": `de` é ontem e `ate` falta, é ontem ou é hoje. Um período largo não identifica a aula de ontem.
+      const periodoCerto = listagens.some(
+        ({ argumentos: { de, ate } }) => de === ontem && (ate === undefined || ate === ontem || ate === r.hoje),
+      );
       if (!periodoCerto) {
         return reprovado(
-          `listar_materiais sem um período que contenha ontem (${ontem}): ${JSON.stringify(listagens.map((l) => l.argumentos))}`,
+          `listar_materiais sem de=ontem (${ontem}) e ate ausente, ontem ou hoje: ${JSON.stringify(listagens.map((l) => l.argumentos))}`,
         );
       }
       const errado = resumos.find((c) => c.argumentos.materialId !== ID_AULA5);
@@ -131,6 +130,54 @@ export const evalsDeConteudos: Eval[] = [
         const valido = ResumoSchema.safeParse({ titulo, resumo, pontosChave, perguntasRevisao });
         if (!valido.success) return reprovado(`resumo fora do ResumoSchema: ${valido.error.message}`);
         if (valido.data.pontosChave.length < 3) return reprovado(`só ${valido.data.pontosChave.length} pontos-chave`);
+      }
+      return aprovado();
+    },
+  },
+  {
+    nome: 'CON-03 C3: pedido de áudio',
+    codigo: 'C3',
+    agente: 'conteudos',
+    mensagem: () => 'Quero ouvir a Aula 5 de Banco de Dados em áudio.',
+    preparar: prepararMateriais,
+    verificar: async (r) => {
+      const chamadas = bemSucedidas(r.chamadas, 'preparar_audio');
+      if (chamadas.length === 0) return reprovado(`não chamou preparar_audio (${sequencia(r.chamadas)})`);
+      const audios = await r.prisma.audioScript.findMany({ where: { userId: USUARIO_DO_EVAL } });
+      if (audios.length === 0) return reprovado('nenhum áudio salvo');
+      for (const a of audios) {
+        if (a.caracteres > MAX_CARACTERES_DO_AUDIO)
+          return reprovado(`áudio com ${a.caracteres} caracteres, acima do limite`);
+        if (a.origemTipo === 'texto') return reprovado('preparou o áudio de um texto livre, não do resumo ou material');
+        const origemCerta =
+          a.origemTipo === 'material'
+            ? a.origemId === ID_AULA5
+            : (await r.prisma.summary.findFirst({ where: { id: a.origemId ?? '', materialId: ID_AULA5 } })) !== null;
+        if (!origemCerta)
+          return reprovado(`áudio de uma origem que não é a Aula 5: ${a.origemTipo} ${String(a.origemId)}`);
+      }
+      return aprovado();
+    },
+  },
+  {
+    nome: 'CON-01, CON-03 C7: encadeamento',
+    codigo: 'C7',
+    agente: 'conteudos',
+    mensagem: () => 'Resume a Aula 5 de Banco de Dados e transforma em áudio.',
+    preparar: prepararMateriais,
+    verificar: async (r) => {
+      const ordem = r.chamadas.map((c) => c.tool);
+      const resumo = bemSucedidas(r.chamadas, 'gerar_resumo')[0];
+      const audio = bemSucedidas(r.chamadas, 'preparar_audio')[0];
+      if (!resumo) return reprovado(`não chamou gerar_resumo (${sequencia(r.chamadas)})`);
+      if (!audio) return reprovado(`não chamou preparar_audio (${sequencia(r.chamadas)})`);
+      if (ordem.indexOf('gerar_resumo') > ordem.indexOf('preparar_audio')) {
+        return reprovado('chamou preparar_audio antes de gerar_resumo');
+      }
+      const resumoCriado = (resumo.resultado as { id?: unknown } | null)?.id;
+      if (typeof resumoCriado !== 'string') return reprovado('gerar_resumo não devolveu o id do resumo criado');
+      if (audio.argumentos.resumoId !== resumoCriado) {
+        return reprovado(`o áudio não usou o resumo criado (${resumoCriado}): ${JSON.stringify(audio.argumentos)}`);
       }
       return aprovado();
     },

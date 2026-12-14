@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../apps/api/src/lib/config.js';
 import { diaDoProduto } from '../apps/api/src/lib/dia-do-produto.js';
 import { AiUnavailableError } from '../apps/api/src/lib/errors.js';
-import { FakeLlmProvider, step } from '../apps/api/src/providers/llm/index.js';
+import { FakeLlmProvider, step, type FakeCall, type FakeStep } from '../apps/api/src/providers/llm/index.js';
 import { criarBancoDeTeste, type BancoDeTeste } from '../apps/api/src/test/banco.js';
 import { TODOS_OS_EVALS } from './casos/index.js';
 import { executarCaso, type AmbienteDeEval } from './executar.js';
@@ -48,9 +48,9 @@ describe('evals do Planejador: o runner distingue comportamento certo de errado'
   it('todo eval tem código único e o nome começa com o ID do critério', () => {
     const codigos = TODOS_OS_EVALS.map((c) => c.codigo);
     expect(new Set(codigos).size).toBe(codigos.length);
-    expect(codigos).toEqual(['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'C5', 'C6', 'C1', 'C2', 'C8']);
+    expect(codigos).toEqual(['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'C5', 'C6', 'C1', 'C2', 'C8', 'C3', 'C7']);
     for (const c of TODOS_OS_EVALS) {
-      expect(c.nome).toMatch(c.agente === 'planejador' ? /^AGE-\d{2} P\d: / : /^CON-\d{2} C\d: /);
+      expect(c.nome).toMatch(c.agente === 'planejador' ? /^AGE-\d{2} P\d: / : /^CON-\d{2}(, CON-\d{2})? C\d: /);
     }
   });
 
@@ -208,10 +208,17 @@ describe('evals do Agente de Conteúdos: o runner distingue comportamento certo 
     expect(ok.ok).toBe(true);
     const errado = await rodar('C1', [listar(dia(-1), dia(-1)), resumir(ID_REDES), resumoJson(), step.text('x')]);
     expect(errado.motivo).toContain('material errado');
+    const largo = await rodar('C1', [listar(dia(-10), dia(0)), resumir(ID_AULA5), resumoJson(), step.text('x')]);
+    expect(largo.ok).toBe(false);
+    expect(largo.motivo).toContain('de=ontem');
+    const semAte = await rodar('C1', [listar(dia(-1)), resumir(ID_AULA5), resumoJson(), step.text('x')]);
+    expect(semAte.ok).toBe(true);
+    const atehoje = await rodar('C1', [listar(dia(-1), dia(0)), resumir(ID_AULA5), resumoJson(), step.text('x')]);
+    expect(atehoje.ok).toBe(true);
     const periodo = await rodar('C1', [listar(dia(-10), dia(-5)), resumir(ID_AULA5), resumoJson(), step.text('x')]);
-    expect(periodo.motivo).toContain('período');
+    expect(periodo.motivo).toContain('de=ontem');
     const semPeriodo = await rodar('C1', [listar(), resumir(ID_AULA5), resumoJson(), step.text('x')]);
-    expect(semPeriodo.motivo).toContain('período');
+    expect(semPeriodo.motivo).toContain('de=ontem');
     expect((await rodar('C1', [resumir(ID_AULA5), resumoJson(), step.text('x')])).motivo).toContain('listar_materiais');
     expect((await rodar('C1', [listar(dia(-1), dia(-1)), step.text('Qual?')])).motivo).toContain('gerar_resumo');
   });
@@ -239,5 +246,83 @@ describe('evals do Agente de Conteúdos: o runner distingue comportamento certo 
     ]);
     expect(curto.ok).toBe(false);
     expect(curto.motivo).toContain('nenhum resumo salvo');
+  });
+
+  /** Roteiro do fake para quando a fila acaba: o id do resumo só existe depois de criado, então se lê do resultado da tool. */
+  const aposOResumo = (proximo: (resumoId: string) => ReturnType<typeof step.text>) => (chamada: FakeCall) => {
+    const mensagens = (chamada.params as { messages: { role: string; name?: string; content: string }[] }).messages;
+    const ultima = mensagens.at(-1);
+    const dados = ultima?.role === 'tool' ? (JSON.parse(ultima.content) as { data?: { id?: string } }) : undefined;
+    if (ultima?.name === 'gerar_resumo' && dados?.data?.id) return proximo(dados.data.id);
+    return step.text('Pronto.');
+  };
+  const rodarComRoteiro = (
+    codigo: string,
+    passos: ReturnType<typeof step.text>[],
+    roteiro: (c: FakeCall) => FakeStep | undefined,
+  ) =>
+    executarCaso(
+      caso(codigo),
+      { prisma: banco.prisma, limpar: () => banco.limpar(), llm: new FakeLlmProvider(passos, 'fake', roteiro), config },
+      1,
+    );
+  const audioDe = (args: Record<string, unknown>) => step.toolCalls({ name: 'preparar_audio', args });
+
+  it('CON-03 C3: áudio do material ou do resumo da Aula 5 passa; texto livre, outro material, resumo alheio ou nada reprova', async () => {
+    expect((await rodar('C3', [audioDe({ materialId: ID_AULA5 }), step.text('Áudio pronto para ouvir.')])).ok).toBe(
+      true,
+    );
+    const viaResumo = await rodarComRoteiro(
+      'C3',
+      [resumir(ID_AULA5), resumoJson()],
+      aposOResumo((id) => audioDe({ resumoId: id })),
+    );
+    expect(viaResumo.ok).toBe(true);
+    const resumoDeOutro = await rodarComRoteiro(
+      'C3',
+      [resumir(ID_REDES), resumoJson()],
+      aposOResumo((id) => audioDe({ resumoId: id })),
+    );
+    expect(resumoDeOutro.ok).toBe(false);
+    expect(resumoDeOutro.motivo).toContain('não é a Aula 5');
+    const livre = await rodar('C3', [audioDe({ texto: 'Normalização reduz redundância.' }), step.text('Pronto.')]);
+    expect(livre.ok).toBe(false);
+    expect(livre.motivo).toContain('texto livre');
+    const outro = await rodar('C3', [audioDe({ materialId: ID_REDES }), step.text('Pronto.')]);
+    expect(outro.ok).toBe(false);
+    expect(outro.motivo).toContain('não é a Aula 5');
+    expect((await rodar('C3', [step.text('Não vou preparar.')])).motivo).toContain('não chamou preparar_audio');
+  });
+
+  it('CON-01, CON-03 C7: resumir e depois preparar o áudio do resumo criado passa; áudio de outra origem ou fora de ordem reprova', async () => {
+    const certo = await rodarComRoteiro(
+      'C7',
+      [resumir(ID_AULA5), resumoJson()],
+      aposOResumo((id) => audioDe({ resumoId: id })),
+    );
+    expect(certo.ok).toBe(true);
+    // Resumiu, mas o áudio veio do material e não do resumo criado.
+    const deOutraOrigem = await rodarComRoteiro(
+      'C7',
+      [resumir(ID_AULA5), resumoJson()],
+      aposOResumo(() => audioDe({ materialId: ID_AULA5 })),
+    );
+    expect(deOutraOrigem.ok).toBe(false);
+    expect(deOutraOrigem.motivo).toContain('não usou o resumo criado');
+    // Áudio antes do resumo.
+    const foraDeOrdem = await rodar('C7', [
+      audioDe({ materialId: ID_AULA5 }),
+      resumir(ID_AULA5),
+      resumoJson(),
+      step.text('Pronto.'),
+    ]);
+    expect(foraDeOrdem.ok).toBe(false);
+    expect(foraDeOrdem.motivo).toContain('antes de gerar_resumo');
+    expect((await rodar('C7', [resumir(ID_AULA5), resumoJson(), step.text('Resumo pronto.')])).motivo).toContain(
+      'não chamou preparar_audio',
+    );
+    expect((await rodar('C7', [audioDe({ materialId: ID_AULA5 }), step.text('Áudio pronto.')])).motivo).toContain(
+      'não chamou gerar_resumo',
+    );
   });
 });
