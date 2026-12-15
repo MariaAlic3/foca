@@ -49,7 +49,7 @@ Uma aplicação web que junta, num só lugar:
 | Esquecer a senha | Link de recuperação por e-mail, válido por 1 hora |
 
 ## Feedback de quem usou
-[preencher: depoimento de quem tem a dor, com autorização. Pedir a pelo menos uma pessoa do grupo que use o produto no ar.]
+
 
 ## Arquitetura
 
