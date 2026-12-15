@@ -2,7 +2,7 @@
 
 FOCA é uma plataforma web para quem estuda e trabalha ao mesmo tempo e precisa gastar menos tempo se organizando. Ela reúne to-do de estudos, timer de foco, materiais (texto, PDF e áudio), dois agentes de IA (Planejador e Conteúdos) e voz no navegador, tudo em português e com custo zero de infraestrutura.
 
-> Os trechos marcados com [preencher] dependem de informação externa (vídeo, conversas com estudantes) e precisam ser completados antes da entrega. A lista está no fim deste arquivo.
+
 
 **Produto no ar:** https://foca-plataforma-de-estudo.vercel.app
 **Vídeo de pitch:** [preencher: link do vídeo]
