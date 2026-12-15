@@ -34,5 +34,11 @@ services:
         sync: false
       - key: GROQ_API_KEY # transcrição de áudio e texto alternativo (AI_PROVIDER=groq)
         sync: false
+      - key: EMAIL_PROVIDER # coloque brevo para a recuperação de senha chegar por e-mail. Vazio (padrão log): nenhum e-mail sai
+        sync: false
+      - key: EMAIL_API_KEY # chave de API do Brevo (plano gratuito)
+        sync: false
+      - key: EMAIL_FROM # remetente verificado no Brevo
+        sync: false
       - key: LOG_LEVEL
         value: info
