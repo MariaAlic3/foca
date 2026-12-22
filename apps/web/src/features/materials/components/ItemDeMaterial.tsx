@@ -14,7 +14,8 @@ import {
   type TamanhoDoResumo,
 } from '../types/material';
 import { ExcluirMaterial } from './ExcluirMaterial';
-import { ResumoExibido } from './ResumoExibido';
+import { ListenButton } from '@/features/voice/components/ListenButton';
+import { ResumoExibido, textoParaOuvir } from './ResumoExibido';
 
 export const AVISO_RESUMO_SALVO = 'A resposta demorou para chegar, mas o resumo foi salvo.';
 export const AVISO_AINDA_GERANDO =
@@ -205,6 +206,11 @@ export function ItemDeMaterial({ material, resumos, permitirExcluir = true }: Pr
       )}
 
       {aberto && <ResumoExibido id={idDoResumo} resumo={resumoMostrado} />}
+      {aberto && (
+        <div className="mt-2">
+          <ListenButton texto={textoParaOuvir(resumoMostrado)} rotulo={`resumo ${resumoMostrado.titulo}`} />
+        </div>
+      )}
     </li>
   );
 }

@@ -8,6 +8,7 @@ import { createLogger } from '../lib/logger.js';
 import type { PrismaClient } from '../lib/prisma.js';
 import { TEST_USER_HEADER } from '../middlewares/require-auth.js';
 import type { UsageGate } from '../modules/usage/usage.service.js';
+import { FakeEmailProvider } from '../providers/email/fake.js';
 import type { LlmProvider } from '../providers/llm/index.js';
 import type { SttProvider } from '../providers/stt/types.js';
 import type { TtsProvider } from '../providers/tts/types.js';
@@ -42,6 +43,8 @@ export function buildAuthTestApp(
 ): {
   app: Express;
   config: Config;
+  /** E-mails que a API "enviou" (recuperação de senha). */
+  email: FakeEmailProvider;
 } {
   const config = loadConfig({ NODE_ENV: 'test', ...env });
   const banco = prisma
@@ -52,14 +55,15 @@ export function buildAuthTestApp(
         account: [],
         verification: [],
       });
-  const auth = createAuth(config, banco);
+  const email = new FakeEmailProvider();
+  const auth = createAuth(config, banco, email);
   const app = createApp({
     config,
     logger: createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }),
     auth,
     prisma,
   });
-  return { app, config };
+  return { app, config, email };
 }
 
 /** Atalho para chamar a API como um usuário: `como(app, 'u1').get('/api/v1/...')`. */

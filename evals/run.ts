@@ -4,6 +4,7 @@ import { criarBancoDeTeste } from '../apps/api/src/test/banco.js';
 import { TODOS_OS_EVALS } from './casos/index.js';
 import { executarCaso, type ResultadoDoCaso } from './executar.js';
 import { comOrcamento, lerTeto } from './orcamento.js';
+import { comRitmo, lerRpm } from './ritmo.js';
 
 /**
  * Runner de evals (`npm run evals`). Usa o provedor REAL de IA (AI_PROVIDER=gemini com GEMINI_API_KEY, o padrão, ou groq com GROQ_API_KEY), um Postgres em memória e dados fixos.
@@ -12,6 +13,9 @@ import { comOrcamento, lerTeto } from './orcamento.js';
  * Sai com código 1 se algum eval reprovar (depois de uma nova tentativa).
  * Teto de chamadas ao modelo por rodada: EVALS_MAX_CALLS (padrão 60). Passou disso, o runner para sem chamar mais o
  * provedor, para não estourar a cota da chave do Gemini do CI (spec CI-09).
+ * Ritmo das chamadas: EVALS_MAX_RPM (padrão 10 pedidos por minuto). O runner espera o intervalo mínimo entre uma chamada e
+ * outra, para não levar 429 do limite por minuto do plano gratuito (spec CI-10). Não repete chamada em 429. A espera conta
+ * no tempo total do agente (AGENT_TIMEOUT_MS) e no do resumo (SUMMARY_TIMEOUT_MS), não no AI_CALL_TIMEOUT_MS.
  */
 function lerOnly(argumentos: string[]): string[] | undefined {
   const i = argumentos.indexOf('--only');
@@ -49,7 +53,9 @@ async function main(): Promise<number> {
   console.log(`Executando ${casos.length} caso(s) de eval\n`);
   const banco = await criarBancoDeTeste();
   const teto = lerTeto(ambiente.EVALS_MAX_CALLS);
-  const llm = comOrcamento(createLlmProvider(config), teto);
+  const rpm = lerRpm(ambiente.EVALS_MAX_RPM);
+  // O teto fica por fora do ritmo: a chamada que ele recusa não espera intervalo
+  const llm = comOrcamento(comRitmo(createLlmProvider(config), rpm), teto);
   const resultados: ResultadoDoCaso[] = [];
   try {
     for (const caso of casos) {
@@ -67,7 +73,9 @@ async function main(): Promise<number> {
     await banco.fechar();
   }
 
-  console.log(`\nChamadas ao modelo: ${String(llm.chamadasFeitas())} (teto ${String(teto)}).`);
+  console.log(
+    `\nChamadas ao modelo: ${String(llm.chamadasFeitas())} (teto ${String(teto)}, ritmo ${String(rpm)} por minuto).`,
+  );
   if (llm.estourou()) {
     console.log(
       `Teto de chamadas atingido: a rodada parou para poupar a cota. Rode só os casos que faltam com --only ou aumente EVALS_MAX_CALLS.`,

@@ -6,6 +6,7 @@ import { Button } from '@/lib/ui/button';
 import { Input } from '@/lib/ui/input';
 import { Label } from '@/lib/ui/label';
 import type { DadosDeAcesso } from '../services/acesso';
+import { CampoDeSenha } from './CampoDeSenha';
 
 export type ModoDeAcesso = 'entrar' | 'cadastrar';
 
@@ -90,23 +91,13 @@ export function FormularioDeAcesso({ modo, aoEnviar }: PropsFormulario) {
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="senha">Senha</Label>
-        <Input
-          ref={refSenha}
-          id="senha"
-          name="senha"
-          type="password"
-          autoComplete={cadastro ? 'new-password' : 'current-password'}
-          aria-invalid={erros.senha ? true : undefined}
-          aria-describedby={erros.senha ? 'erro-senha' : undefined}
-        />
-        {erros.senha && (
-          <p id="erro-senha" className="text-sm text-destructive">
-            {erros.senha}
-          </p>
-        )}
-      </div>
+      <CampoDeSenha
+        refInput={refSenha}
+        id="senha"
+        name="senha"
+        autoComplete={cadastro ? 'new-password' : 'current-password'}
+        erro={erros.senha}
+      />
 
       <Button type="submit" disabled={enviando}>
         {cadastro ? 'Criar conta' : 'Entrar'}

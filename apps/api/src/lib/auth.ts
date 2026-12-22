@@ -2,7 +2,9 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { SessionResolver } from '../middlewares/require-auth.js';
+import type { EmailProvider } from '../providers/email/types.js';
 import type { Config } from './config.js';
+import type { Logger } from './logger.js';
 import type { PrismaClient } from './prisma.js';
 
 export const AUTH_BASE_PATH = '/api/v1/auth';
@@ -19,12 +21,29 @@ export function prismaParaAuth(prisma: PrismaClient): BancoDoAuth {
   return prismaAdapter(prisma, { provider: 'postgresql' });
 }
 
+function textoDeRedefinicao(url: string): string {
+  return [
+    'Olá!',
+    '',
+    'Recebemos um pedido para redefinir a senha da sua conta no FOCA. Para escolher uma nova senha, abra o link abaixo (ele vale por 1 hora):',
+    '',
+    url,
+    '',
+    'Se você não pediu isso, ignore este e-mail: sua senha continua a mesma.',
+  ].join('\n');
+}
+
 /**
  * Instância do Better Auth (cadastro e login por e-mail e senha, sessão em cookie).
  * Rotas em /api/v1/auth/*. O cookie é httpOnly e, em produção, Secure e SameSite=Lax:
  * funciona porque o front usa o rewrite /api da Vercel e fica no mesmo domínio.
  */
-export function createAuth(config: AuthConfig, database: BancoDoAuth) {
+export function createAuth(
+  config: AuthConfig,
+  database: BancoDoAuth,
+  email: EmailProvider,
+  logger?: Pick<Logger, 'warn'>,
+) {
   const emProducao = config.NODE_ENV === 'production';
   return betterAuth({
     appName: 'FOCA',
@@ -38,12 +57,29 @@ export function createAuth(config: AuthConfig, database: BancoDoAuth) {
       minPasswordLength: 8,
       maxPasswordLength: 128,
       autoSignIn: true,
+      // Recuperação de senha: o link vale 1 hora e, ao redefinir, todas as sessões abertas são encerradas.
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, url }) => {
+        // Sem `await`: a resposta não pode demorar mais para e-mail existente do que para inexistente (enumeração de contas).
+        void email
+          .send({ to: user.email, subject: 'Redefinir a senha do FOCA', text: textoDeRedefinicao(url) })
+          .catch((falha: unknown) => {
+            logger?.warn(
+              { provedor: email.name, motivo: falha instanceof Error ? falha.message : 'desconhecido' },
+              'Falha ao enviar o e-mail de redefinição de senha',
+            );
+          });
+        return Promise.resolve();
+      },
     },
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
     },
     advanced: {
+      // Explícito: o Better Auth desliga esta checagem em NODE_ENV=test. Ela garante que o link de redefinição só volta ao WEB_ORIGIN.
+      disableOriginCheck: false,
       useSecureCookies: emProducao,
       defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' },
     },
