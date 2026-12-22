@@ -126,12 +126,21 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
     name: evals
     runs-on: ubuntu-latest
-    # O plano gratuito do Gemini limita pedidos por minuto (15) e o provedor nao repete em 429: um eval pode reprovar
-    # por cota. O motivo da reprovacao mostra a causa (status do provedor).
+    # O plano gratuito do Gemini limita pedidos por minuto e o provedor nao repete em 429: um eval pode reprovar por
+    # cota. O motivo da reprovacao mostra a causa (status do provedor). O runner espera um intervalo entre as chamadas
+    # (EVALS_MAX_RPM, evals/ritmo.ts). A cota e da chave, nao do PR: um grupo unico faz os PRs esperarem a vez, sem
+    # cancelar o que esta rodando. `queue: max` deixa ate 100 runs pendentes na fila; sem ele o GitHub cancelaria o
+    # pendente quando entrasse outro. O tempo na fila nao conta no timeout-minutes.
+    concurrency:
+      group: evals-gemini
+      cancel-in-progress: false
+      queue: max
     timeout-minutes: 20
     env:
       AI_PROVIDER: gemini
       AI_MODEL: ${{ vars.AI_MODEL }}
+      # Pedidos por minuto dos evals (padrao 10). Vazio vale como nao definido. Ajuste em Settings > Variables.
+      EVALS_MAX_RPM: ${{ vars.EVALS_MAX_RPM }}
       # Os evals nao geram audio nem transcrevem: STT e TTS ficam no fake
       STT_PROVIDER: fake
       TTS_PROVIDER: fake
