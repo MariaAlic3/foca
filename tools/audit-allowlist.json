@@ -36,6 +36,12 @@
       "pacote": "zod",
       "motivo": "Zod 3 do front, usado para validar formularios do proprio usuario. A API usa Zod 4 (corrigido). Migrar o front para Zod 4 fica a cargo de quem cuida do front.",
       "expira": "2027-01-31"
+    },
+    {
+      "id": "GHSA-f763-mv98-7rv9",
+      "pacote": "mysql2",
+      "motivo": "Dependencia transitiva do Prisma CLI 7 (fixado), que o projeto nao usa: o banco e PostgreSQL e a API nunca carrega o mysql2. Forcar a versao nova por overrides remove o pacote da arvore do Prisma CLI. Reavaliar quando o Prisma 7 publicar versao com mysql2 corrigido.",
+      "expira": "2027-01-31"
     }
   ]
 }
