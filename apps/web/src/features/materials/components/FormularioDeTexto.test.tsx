@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarSessaoNoMock, handlersDeAuth } from '@/lib/mocks/auth';
 import { handlersDeMateriais, lerMateriaisDoMock } from '@/lib/mocks/materiais';
 import { instalarFetchDoMock } from '@/test/fetchDoMock';
+import { instalarDitado } from '@/test/voz';
 import { AVISO_ENVIO_SEM_RESPOSTA, LIMITE_DO_TEXTO } from '../services/envio';
 import { FormularioDeTexto, MENSAGEM_TEXTO_SALVO } from './FormularioDeTexto';
 
@@ -108,5 +109,25 @@ describe('MAT-01: enviar texto', () => {
       expect(screen.getByRole('status')).toHaveTextContent(AVISO_ENVIO_SEM_RESPOSTA);
     });
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MAT-11: ditado no formulário de texto', () => {
+  it('MAT-11: o ditado acrescenta a fala ao texto do material', async () => {
+    const ditado = instalarDitado();
+    const usuario = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <FormularioDeTexto />
+      </QueryClientProvider>,
+    );
+
+    await usuario.type(screen.getByLabelText('Texto do material'), 'Derivadas:');
+    await usuario.click(screen.getByRole('button', { name: 'Ditar no campo texto' }));
+    act(() => {
+      ditado.reconhecimento.falar('regra da cadeia');
+    });
+
+    expect(screen.getByLabelText('Texto do material')).toHaveValue('Derivadas: regra da cadeia');
   });
 });
