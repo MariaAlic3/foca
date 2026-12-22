@@ -11,7 +11,17 @@ export default defineConfig({
     baseURL: URL_LOCAL,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Microfone falso (MAR-04): o Chromium entrega um sinal de teste e não abre a janela de permissão.
+        permissions: ['microphone'],
+        launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+      },
+    },
+  ],
   webServer: {
     command: 'npm run dev -- --port 5174 --strictPort',
     url: URL_LOCAL,

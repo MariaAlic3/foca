@@ -12,12 +12,16 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useAcaoSair } from '@/features/auth/hooks/useAcaoSair';
+import { confirmarSaida } from '@/lib/saida/travaDeSaida';
 import { LinkDePrivacidade } from '@/features/privacidade/LinkDePrivacidade';
 import { Button } from '@/lib/ui/button';
 import { cn } from '@/lib/utils';
 import { useTema } from './useTema';
 
 const ABAS = ['Tarefas', 'Foco', 'Materiais', 'Planejar', 'Conteúdos'] as const;
+
+const MENSAGEM_DE_SAIDA =
+  'Você tem uma gravação de áudio que ainda não foi enviada. Se sair, ela será perdida. Sair mesmo assim?';
 
 export type Aba = (typeof ABAS)[number];
 
@@ -96,7 +100,13 @@ export function Casca({ telas = {} }: PropsCasca) {
       <main className="min-w-0 p-6 max-[480px]:p-4">
         <div className="flex justify-end gap-2">
           {aoSair && (
-            <Button type="button" variant="outline" onClick={aoSair}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (confirmarSaida(MENSAGEM_DE_SAIDA)) aoSair();
+              }}
+            >
               <LogOut data-icon="inline-start" aria-hidden="true" />
               Sair
             </Button>

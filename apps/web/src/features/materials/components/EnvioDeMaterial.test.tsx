@@ -2,8 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as renderizarBruto, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { instalarGravador } from '@/test/gravador';
 import { chaveDoAvisoDeEnvio } from '../hooks/useAvisoDeEnvio';
 import { EnvioDeMaterial } from './EnvioDeMaterial';
+
+let restaurarGravador: (() => void) | undefined;
 
 function render(ui: React.ReactElement) {
   return renderizarBruto(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
@@ -42,5 +45,37 @@ describe('aviso antes do primeiro envio', () => {
 
     render(<EnvioDeMaterial idPessoa="u2" />);
     expect(screen.getByRole('region', { name: 'Antes de enviar seu material' })).toBeInTheDocument();
+  });
+});
+
+describe('gravador depois do aviso', () => {
+  afterEach(() => {
+    restaurarGravador?.();
+    restaurarGravador = undefined;
+  });
+
+  it('MGR-10: antes da confirmação do aviso, o gravador não aparece e o microfone não é pedido', () => {
+    const { getUserMedia, restaurar } = instalarGravador();
+    restaurarGravador = restaurar;
+
+    render(<EnvioDeMaterial idPessoa="u1" />);
+
+    expect(screen.queryByRole('button', { name: 'Gravar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Gravar um áudio' })).not.toBeInTheDocument();
+    expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it('MGR-10: depois de confirmar o aviso, o gravador aparece, mas o microfone só é pedido ao tocar em Gravar', async () => {
+    const { getUserMedia, restaurar } = instalarGravador();
+    restaurarGravador = restaurar;
+    render(<EnvioDeMaterial idPessoa="u1" />);
+
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole('button', { name: 'Entendi, quero enviar' }));
+
+    expect(screen.getByRole('button', { name: 'Gravar' })).toBeInTheDocument();
+    expect(getUserMedia).not.toHaveBeenCalled();
+    await usuario.click(screen.getByRole('button', { name: 'Gravar' }));
+    expect(getUserMedia).toHaveBeenCalledOnce();
   });
 });

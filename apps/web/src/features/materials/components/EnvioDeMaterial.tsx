@@ -1,6 +1,7 @@
 import { AvisoDeEnvio } from '@/features/privacidade/AvisoDeEnvio';
 import { useAvisoDeEnvio } from '../hooks/useAvisoDeEnvio';
 import { FormularioDeArquivo } from './FormularioDeArquivo';
+import { GravadorDeAudio } from './GravadorDeAudio';
 import { FormularioDeTexto } from './FormularioDeTexto';
 
 interface PropsEnvioDeMaterial {
@@ -16,6 +17,7 @@ export function EnvioDeMaterial({ idPessoa }: PropsEnvioDeMaterial) {
     <div className="flex flex-col gap-4">
       <FormularioDeTexto />
       <FormularioDeArquivo tipo="audio" />
+      <GravadorDeAudio />
       <FormularioDeArquivo tipo="pdf" />
     </div>
   );
