@@ -4,7 +4,7 @@ test('TAR-01: cadastro abre a lista de tarefas', async ({ page, usuario }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await page.getByLabel('E-mail').fill(usuario.email);
-  await page.getByLabel('Senha').fill(usuario.senha);
+  await page.getByLabel('Senha', { exact: true }).fill(usuario.senha);
   await page.getByRole('button', { name: 'Criar conta' }).click();
 
   await expect(page.getByRole('heading', { name: 'Tarefas', level: 1 })).toBeVisible();

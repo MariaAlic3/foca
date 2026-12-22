@@ -41,6 +41,16 @@ O front chama `/api/...` no próprio domínio e a Vercel repassa para a API (rew
 
 As chaves de IA entram quando os agentes forem publicados: `GEMINI_API_KEY` (texto dos agentes e resumos, mais a voz natural) e `GROQ_API_KEY` (transcrição e texto alternativo, com `AI_PROVIDER=groq`). O `render.yaml` já declara as duas; o valor se preenche no painel do Render, nunca no arquivo.
 
+## E-mail da recuperação de senha
+
+Sem configuração a API sobe e o botão "Esqueci minha senha" responde normalmente, mas nenhum e-mail sai (`EMAIL_PROVIDER=log`, e em produção o link nem vai para o log). Para enviar de verdade, com o plano gratuito do Brevo:
+
+1. Crie a conta em https://www.brevo.com, gere uma chave de API (SMTP e API) e verifique o remetente (um e-mail seu serve; não precisa de domínio próprio).
+2. No Render, preencha `EMAIL_PROVIDER=brevo`, `EMAIL_API_KEY` (a chave) e `EMAIL_FROM` (o remetente verificado). Os três já estão declarados no `render.yaml`. O valor da chave fica só no painel, nunca no arquivo.
+3. Teste: peça a recuperação com o e-mail de uma conta de teste e confira a caixa de entrada e o spam.
+
+Não use SMTP: o plano gratuito do Render bloqueia as portas de e-mail. Confira o limite diário de envios do plano gratuito do Brevo antes da demo.
+
 ## O Render dorme
 
 No plano gratuito a API dorme após 15 minutos sem tráfego e leva cerca de 1 minuto para voltar (as migrations rodam de novo na subida). Antes do Demo Day, abra o produto e a rota `/api/v1/health` alguns minutos antes. A interface mostra estado de carregamento enquanto a API acorda.
