@@ -160,7 +160,7 @@ describe('MGR-05: enviar a gravação', () => {
     renderizar();
     const usuario = await gravarEParar();
 
-    await usuario.type(screen.getByLabelText('Título (opcional)'), 'Aula 3');
+    await usuario.type(screen.getByLabelText('Título da gravação (opcional)'), 'Aula 3');
     await usuario.click(screen.getByRole('button', { name: 'Enviar gravação' }));
 
     await waitFor(() => {
@@ -447,5 +447,29 @@ describe('MGR-13: microfone desconectado', () => {
     expect(await screen.findByText(/microfone foi desconectado/)).toBeInTheDocument();
     expect(screen.getByLabelText('Ouvir a gravação')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enviar gravação' })).toBeEnabled();
+  });
+});
+
+describe('foco do teclado entre as etapas', () => {
+  it('MGR-01 e MGR-04: ao começar o foco vai para Parar e, ao parar, para o player', async () => {
+    instalar();
+    renderizar();
+
+    const usuario = await comecarAGravar();
+    expect(screen.getByRole('button', { name: 'Parar' })).toHaveFocus();
+
+    await usuario.click(screen.getByRole('button', { name: 'Parar' }));
+    expect(await screen.findByLabelText('Ouvir a gravação')).toHaveFocus();
+  });
+
+  it('MGR-06: ao descartar, o foco volta para Gravar', async () => {
+    instalar();
+    renderizar();
+    const usuario = await gravarEParar();
+
+    await usuario.click(screen.getByRole('button', { name: 'Descartar' }));
+    await usuario.click(screen.getByRole('button', { name: 'Sim, descartar' }));
+
+    expect(screen.getByRole('button', { name: 'Gravar' })).toHaveFocus();
   });
 });

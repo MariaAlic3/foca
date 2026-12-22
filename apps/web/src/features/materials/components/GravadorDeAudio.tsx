@@ -1,5 +1,5 @@
 import { Mic, Pause, Play, Square } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/lib/ui/button';
 import { Input } from '@/lib/ui/input';
 import { Label } from '@/lib/ui/label';
@@ -47,6 +47,21 @@ export function GravadorDeAudio() {
   });
   const { suportado, estado, gravacao } = gravador;
 
+  // Os botões trocam de lugar a cada etapa: leva o foco ao próximo controle para quem usa teclado ou leitor de tela.
+  const refGravar = useRef<HTMLButtonElement>(null);
+  const refParar = useRef<HTMLButtonElement>(null);
+  const refPlayer = useRef<HTMLAudioElement>(null);
+  const estadoAnterior = useRef(estado);
+  useEffect(() => {
+    const antes = estadoAnterior.current;
+    estadoAnterior.current = estado;
+    if (estado === 'gravando' && antes === 'pedindo') refParar.current?.focus();
+    if (estado === 'ocioso' && antes === 'parado') refGravar.current?.focus();
+  }, [estado]);
+  useEffect(() => {
+    if (gravacao) refPlayer.current?.focus();
+  }, [gravacao]);
+
   if (!suportado) {
     return (
       <div role="group" aria-labelledby="gravador-titulo" className="flex flex-col gap-2 rounded-lg border bg-card p-4">
@@ -78,6 +93,7 @@ export function GravadorDeAudio() {
             <Button
               type="button"
               size="sm"
+              ref={refGravar}
               disabled={estado === 'pedindo'}
               aria-busy={estado === 'pedindo'}
               onClick={() => {
@@ -132,7 +148,7 @@ export function GravadorDeAudio() {
                 Continuar
               </Button>
             )}
-            <Button type="button" size="sm" onClick={gravador.parar}>
+            <Button ref={refParar} type="button" size="sm" onClick={gravador.parar}>
               <Square data-icon="inline-start" aria-hidden="true" />
               Parar
             </Button>
@@ -149,14 +165,23 @@ export function GravadorDeAudio() {
               {MENSAGEM_DA_PARADA[gravador.motivo]}
             </p>
           )}
-          <audio controls src={gravacao.url} aria-label="Ouvir a gravação" className="w-full" />
+          <audio
+            ref={refPlayer}
+            tabIndex={0}
+            controls
+            src={gravacao.url}
+            aria-label="Ouvir a gravação"
+            className="w-full"
+          />
           <p className="text-xs text-muted-foreground">
             Duração: {formatarTempo(gravador.segundos)}. Nada foi enviado ainda.
           </p>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="gravador-titulo-do-material">Título (opcional)</Label>
+            <Label htmlFor="gravador-titulo-do-material">Título da gravação (opcional)</Label>
             <Input
               id="gravador-titulo-do-material"
+              name="titulo"
+              autoComplete="off"
               value={titulo}
               maxLength={LIMITE_DO_TITULO}
               disabled={pendente}
