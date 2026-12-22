@@ -49,14 +49,14 @@ export function GravadorDeAudio() {
 
   if (!suportado) {
     return (
-      <section aria-labelledby="gravador-titulo" className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+      <div role="group" aria-labelledby="gravador-titulo" className="flex flex-col gap-2 rounded-lg border bg-card p-4">
         <h2 id="gravador-titulo" className="text-base font-semibold">
           Gravar um áudio
         </h2>
         <p className="text-sm text-muted-foreground">
           Este navegador não grava áudio. Para usar uma gravação, envie um arquivo de áudio no formulário acima.
         </p>
-      </section>
+      </div>
     );
   }
 
@@ -64,7 +64,7 @@ export function GravadorDeAudio() {
   const mensagemDeErro = gravador.erro ? MENSAGEM_DE_ERRO[gravador.erro] : '';
 
   return (
-    <section aria-labelledby="gravador-titulo" className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+    <div role="group" aria-labelledby="gravador-titulo" className="flex flex-col gap-3 rounded-lg border bg-card p-4">
       <h2 id="gravador-titulo" className="text-base font-semibold">
         Gravar um áudio
       </h2>
@@ -231,6 +231,6 @@ export function GravadorDeAudio() {
           {aviso}
         </p>
       )}
-    </section>
+    </div>
   );
 }
