@@ -145,3 +145,35 @@ test.describe('envio de materiais', () => {
     await expect(page.getByRole('heading', { name: 'Resumo de sistemas operacionais' })).toHaveCount(0);
   });
 });
+
+test.describe('gravação de áudio', () => {
+  test('MGR-01, MGR-04, MGR-05 e MGR-06: gravar, ouvir, descartar e enviar a gravação', async ({ page }) => {
+    await criarContaEEntrar(page);
+    await abrirMateriais(page);
+    await page.getByRole('button', { name: 'Entendi, quero enviar' }).click();
+
+    // MGR-01: o gravador só pede o microfone ao tocar em Gravar.
+    await page.getByRole('button', { name: 'Gravar' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Gravando' })).toBeVisible();
+    await page.waitForTimeout(1500);
+
+    // MGR-04: depois de parar, dá para ouvir antes de enviar.
+    await page.getByRole('button', { name: 'Parar' }).click();
+    await expect(page.getByLabel('Ouvir a gravação')).toBeVisible();
+
+    // MGR-06: descartar pede confirmação e volta ao início, sem enviar nada.
+    await page.getByRole('button', { name: 'Descartar' }).click();
+    await page.getByRole('button', { name: 'Sim, descartar' }).click();
+    await expect(page.getByRole('button', { name: 'Gravar' })).toBeVisible();
+
+    // MGR-05: grava de novo e envia com título.
+    await page.getByRole('button', { name: 'Gravar' }).click();
+    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: 'Parar' }).click();
+    await page.getByLabel('Título da gravação (opcional)').fill('Aula gravada');
+    await page.getByRole('button', { name: 'Enviar gravação' }).click();
+    await expect(page.getByText('Áudio transcrito e salvo como material.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aula gravada' })).toBeVisible();
+    await expect(page.getByLabel('Ouvir a gravação')).toHaveCount(0);
+  });
+});
