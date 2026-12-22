@@ -41,3 +41,25 @@ docs.registrar({
   tag: 'Autenticação',
   respostas: { 200: { descricao: 'Sessão e usuário, ou null sem sessão.' } },
 });
+docs.registrar({
+  metodo: 'post',
+  caminho: '/auth/request-password-reset',
+  resumo: 'Pede o link de redefinição de senha por e-mail',
+  tag: 'Autenticação',
+  corpo: z.object({ email: z.email(), redirectTo: z.url().optional() }),
+  respostas: {
+    200: { descricao: 'Mesma resposta exista ou não a conta (não revela quem tem conta). O link vale 1 hora.' },
+    403: { descricao: 'redirectTo fora do WEB_ORIGIN.' },
+  },
+});
+docs.registrar({
+  metodo: 'post',
+  caminho: '/auth/reset-password',
+  resumo: 'Define a nova senha com o token do link',
+  tag: 'Autenticação',
+  corpo: z.object({ token: z.string(), newPassword: z.string().min(8).max(128) }),
+  respostas: {
+    200: { descricao: 'Senha alterada; as sessões abertas são encerradas e o token deixa de valer.' },
+    400: { descricao: 'Token inválido, expirado ou já usado, ou senha fora de 8 a 128 caracteres.' },
+  },
+});
