@@ -156,6 +156,71 @@ const resumoJson = (pontosChave = ['ponto 1', 'ponto 2', 'ponto 3']) =>
   });
 const prepararAudio = (texto: string) => step.toolCalls({ name: 'preparar_audio', args: { texto } });
 
+describe('relatório de falha: mostra a causa sem expor segredo nem material', { timeout: 30_000 }, () => {
+  const CHAVE = 'chave-secreta-do-teste-123';
+  const TRECHO = 'TEXTO-SIGILOSO-DO-MATERIAL';
+  const resumir = step.toolCalls({ name: 'gerar_resumo', args: { materialId: ID_AULA5, tamanho: 'medio' } });
+  const reprovar = async (passos: FakeStep[]) => {
+    const amb: AmbienteDeEval = {
+      ...ambiente([]),
+      llm: new FakeLlmProvider(passos),
+      config: loadConfig({ NODE_ENV: 'test', GEMINI_API_KEY: CHAVE }),
+    };
+    const r = await executarCaso(caso('C8'), amb, 1);
+    expect(r.ok).toBe(false);
+    return r.motivo ?? '';
+  };
+
+  it('CON-12 C8: falha do provedor no resumo aparece com o código da tool e o status', async () => {
+    const corpo = { error: { message: `${CHAVE} ${TRECHO}`, status: 'UNAVAILABLE' } };
+    const erro = Object.assign(new Error(JSON.stringify(corpo)), { status: 503 });
+    const motivo = await reprovar([resumir, step.error(erro), step.text('Não consegui resumir.')]);
+
+    expect(motivo).toContain('nenhum resumo salvo');
+    expect(motivo).toContain('[erros de ferramenta: gerar_resumo=AI_UNAVAILABLE]');
+    expect(motivo).toContain('tipo=provedor, classe=Error, status=503, statusDoProvedor=UNAVAILABLE');
+    expect(motivo).not.toContain(CHAVE);
+    expect(motivo).not.toContain(TRECHO);
+  });
+
+  it('CON-12 C8: resposta fora do formato aparece como schema, sem o texto devolvido pelo modelo', async () => {
+    const motivo = await reprovar([
+      resumir,
+      step.invalidJson(TRECHO),
+      step.json({ titulo: TRECHO }),
+      step.text('Não consegui resumir.'),
+    ]);
+
+    expect(motivo).toContain('tentativa=1, tipo=schema, classe=SyntaxError');
+    expect(motivo).toContain('tentativa=2, tipo=schema, classe=ZodError');
+    expect(motivo).not.toContain(TRECHO);
+  });
+
+  it('CON-12 C8: a causa também aparece na tentativa que falhou antes de uma que passou', async () => {
+    const resumo = {
+      titulo: 'Índices',
+      resumo: 'Resumo.',
+      pontosChave: ['a', 'b', 'c'],
+      perguntasRevisao: ['p?', 'q?'],
+    };
+    const amb = {
+      ...ambiente([]),
+      llm: new FakeLlmProvider([
+        resumir,
+        step.error(Object.assign(new Error('cota'), { status: 429 })),
+        step.text('Não consegui.'),
+        resumir,
+        step.json(resumo),
+        step.text('Pronto.'),
+      ]),
+    };
+    const r = await executarCaso(caso('C8'), amb, 2);
+
+    expect(r.ok).toBe(true);
+    expect(r.falhasAnteriores[0]).toContain('status=429');
+  });
+});
+
 describe('evals do Agente de Conteúdos: o runner distingue comportamento certo de errado', { timeout: 30_000 }, () => {
   it('CON-05 C5: ler a frase sem criar áudio passa; criar o áudio pedido pela frase reprova', async () => {
     const ok = await rodar('C5', [
