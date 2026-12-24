@@ -165,6 +165,10 @@ Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o
 
 68. **AV-04: a voz natural conta os caracteres antes de chamar o TTS e devolve se ele falhar.** `GET /audio/:id/wav` usa `usage.consume(userId, 'caracteres_tts', caracteres)` antes do provedor (429 `DAILY_LIMIT_REACHED` sem gastar TTS) e `usage.devolver` se o provedor falhar. Cada vez que a pessoa pede a voz natural do mesmo áudio, os caracteres contam de novo, porque o provedor é chamado de novo (o WAV não é guardado, decisão 30).
 
+## Decisões de 24/12/2026
+
+70. **AGE-01 P1: "esta semana" aceita duas leituras, calculadas a partir da data.** O eval exigia `ate` entre hoje+5 e hoje+8 e reprovava uma consulta que terminava no domingo da própria semana (rodada de 23/12/2026, quarta-feira): o resultado dependia do dia em que o teste rodava, e o projeto não define o que é "esta semana". Passam a valer: (a) próximos 7 dias, com `ate` de hoje+5 a hoje+8 e `de` até hoje+1 (regra anterior); ou (b) semana de segunda a domingo, com `ate` exatamente no domingo desta semana e `de` até hoje. Continuam reprovando: não chamar `listar_tarefas`, chamar `propor_plano`, omitir `ate` e datas fora das duas leituras. **Consequência aceita:** no domingo, uma consulta só do próprio dia passa, porque a semana termina ali. O agente e o prompt não mudaram.
+
 ## Pendências
 - `gerar_roteiro_video` (CON-04) ainda não existe: o prompt `conteudos-v2` manda recusar vídeo oferecendo o resumo ou o áudio. Ao criar cada tool, entre com ela em `agent/definitions/conteudos.ts`, atualize o prompt (nova versão) e inclua o artifact do tipo dela na resposta
 - Citar o ditado na política de privacidade (ANI-09): no Chrome, o áudio do ditado vai para o serviço de voz do Google, e no Safari, para o da Apple; o FOCA não recebe o áudio (GRA-08)

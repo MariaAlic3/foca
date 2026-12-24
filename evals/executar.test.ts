@@ -58,7 +58,9 @@ describe('evals do Planejador: o runner distingue comportamento certo de errado'
     const consulta = (ate: string) => step.toolCalls({ name: 'listar_tarefas', args: { de: dia(0), ate } });
     expect((await rodar('P1', [consulta(dia(6)), step.text('Você tem 4 tarefas.')])).ok).toBe(true);
     expect((await rodar('P1', [consulta(dia(6)), propor([item()])])).ok).toBe(false);
-    const curto = await rodar('P1', [consulta(dia(1)), step.text('ok')]);
+    // Amanhã, a não ser que amanhã seja o domingo que fecha a semana (decisão 70).
+    const amanhaEhDomingo = new Date(`${dia(1)}T12:00:00Z`).getUTCDay() === 0;
+    const curto = await rodar('P1', [consulta(dia(amanhaEhDomingo ? 2 : 1)), step.text('ok')]);
     expect(curto).toMatchObject({ ok: false });
     expect(curto.motivo).toContain('não cobre a semana');
     expect((await rodar('P1', [step.text('sem consultar')])).motivo).toContain('não chamou listar_tarefas');
