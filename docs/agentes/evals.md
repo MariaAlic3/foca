@@ -37,7 +37,7 @@ Cobertura por tool (item Majestoso): listar_tarefas (P1, P2), consultar_foco (P7
 
 ## Como rodar
 - `npm run evals` roda todos; `npm run evals -- --only P3` (ou `--only P1,P3`) roda só alguns. Precisa de `GEMINI_API_KEY` (o provedor padrão; com `AI_PROVIDER=groq`, de `GROQ_API_KEY`) (no `.env.local` ou no ambiente) e usa o modelo de `AI_MODEL`.
-- O runner (`evals/run.ts`) sobe um Postgres em memória com as migrations, semeia os dados fixos de cada eval (relativos a hoje, para o CI rodar em qualquer dia) e executa o **mesmo service que a rota usa**. Depois confere o pass/fail no código, a partir das tool calls registradas e dos dados salvos, e imprime as tools chamadas e o motivo de cada reprovação. Sai com código 1 se algum reprovar.
+- O runner (`evals/run.ts`) sobe um Postgres em memória com as migrations, semeia os dados fixos de cada eval (relativos a hoje, para o CI rodar em qualquer dia) e executa o **mesmo service que a rota usa**. Depois confere o pass/fail no código, a partir das tool calls registradas e dos dados salvos, e imprime as tools chamadas e o motivo de cada reprovação. Sai com código 1 se algum reprovar. Numa reprovação, o motivo traz o código do erro de cada tool e, nas falhas de resumo, etapa, tipo e status, sem mensagens do provedor nem texto do material.
 - Um eval que falha é repetido uma vez; falhando de novo, reprova.
 - Enquanto o `ler_material` real (MAR-05) não existe, P4 e P5 usam um fake com materiais fixos (`evals/fixtures.ts`). Troque o fake pela tool real quando ela entrar.
 - `evals/executar.test.ts` roda no `npm test` com o provedor fake: cada eval aprova um comportamento certo e reprova um errado, para confiar no pass/fail antes de gastar cota.
