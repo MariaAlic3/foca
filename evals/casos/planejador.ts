@@ -22,6 +22,25 @@ function diaMais(dia: string, n: number): string {
   return new Date(new Date(`${dia}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** O domingo que fecha a semana de segunda a domingo de `dia` (o próprio `dia`, se for domingo). */
+function domingoDaSemana(dia: string): string {
+  return diaMais(dia, (7 - new Date(`${dia}T12:00:00Z`).getUTCDay()) % 7);
+}
+
+/**
+ * "Esta semana" tem duas leituras aceitas (decisão 70), para o resultado não depender do dia em que o eval roda:
+ * os próximos 7 dias (`ate` de hoje+5 a hoje+8, `de` até hoje+1) ou a semana do calendário (`ate` no domingo desta
+ * semana, `de` até hoje).
+ */
+function conferirPeriodoDaSemana(hoje: string, de: unknown, ate: string): Veredito {
+  const proximosDias = ate >= diaMais(hoje, 5) && ate <= diaMais(hoje, 8);
+  const ateDomingo = ate === domingoDaSemana(hoje);
+  if (!proximosDias && !ateDomingo) return reprovado(`período não cobre a semana: ate=${ate}`);
+  if (typeof de !== 'string') return aprovado();
+  if ((proximosDias && de <= diaMais(hoje, 1)) || (ateDomingo && de <= hoje)) return aprovado();
+  return reprovado(`período começa tarde demais: de=${de}`);
+}
+
 interface ItemDaProposta {
   acao: string;
   tarefaId?: string;
@@ -57,11 +76,7 @@ export const evalsDoPlanejador: Eval[] = [
       if (chamou(r.chamadas, 'propor_plano')) return reprovado('chamou propor_plano numa pergunta de consulta');
       const { de, ate } = consulta.argumentos;
       if (typeof ate !== 'string') return reprovado('consultou sem fechar o período da semana (falta `ate`)');
-      if (ate < diaMais(r.hoje, 5) || ate > diaMais(r.hoje, 8)) {
-        return reprovado(`período não cobre a semana: ate=${ate}`);
-      }
-      if (typeof de === 'string' && de > diaMais(r.hoje, 1)) return reprovado(`período começa tarde demais: de=${de}`);
-      return aprovado();
+      return conferirPeriodoDaSemana(r.hoje, de, ate);
     },
   },
   {

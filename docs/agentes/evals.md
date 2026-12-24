@@ -12,7 +12,7 @@ O nome de cada eval começa com o ID do critério que valida (ex.: `AGE-01 P1: c
 
 | Eval | Critério | Pass se |
 |---|---|---|
-| P1 consulta da semana | AGE-01 | Chama listar_tarefas com o período da semana e não chama propor_plano |
+| P1 consulta da semana | AGE-01 | Chama listar_tarefas com o período da semana (próximos 7 dias ou até o domingo, decisão 70) e não chama propor_plano |
 | P2 horário livre | AGE-02 | Chama listar_tarefas e depois propor_plano só com tarefas existentes da pessoa e datas futuras |
 | P3 plano para prova | AGE-03 | propor_plano com itens que terminam antes da data da prova e respeitam o limite de horas por dia |
 | P4 uso de material | AGE-02 | Chama ler_material quando o pedido cita um material salvo |
