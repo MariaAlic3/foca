@@ -169,6 +169,10 @@ Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o
 
 70. **AGE-01 P1: "esta semana" aceita duas leituras, calculadas a partir da data.** O eval exigia `ate` entre hoje+5 e hoje+8 e reprovava uma consulta que terminava no domingo da própria semana (rodada de 23/12/2026, quarta-feira): o resultado dependia do dia em que o teste rodava, e o projeto não define o que é "esta semana". Passam a valer: (a) próximos 7 dias, com `ate` de hoje+5 a hoje+8 e `de` até hoje+1 (regra anterior); ou (b) semana de segunda a domingo, com `ate` exatamente no domingo desta semana e `de` até hoje. Continuam reprovando: não chamar `listar_tarefas`, chamar `propor_plano`, omitir `ate` e datas fora das duas leituras. **Consequência aceita:** no domingo, uma consulta só do próprio dia passa, porque a semana termina ali. O agente e o prompt não mudaram.
 
+## Decisões de 25/12/2026
+
+71. **Exceção no audit para o mysql2 (GHSA-f763-mv98-7rv9), válida até 31/01/2027.** O aviso, de severidade alta, está em `tools/audit-allowlist.json` (PR #21). O `mysql2` vem só como dependência do Prisma CLI, que é dependência de desenvolvimento, e o projeto usa PostgreSQL (Neon), não MySQL: a API nunca carrega o `mysql2`. O Prisma CLI também roda no Render, no `prisma migrate deploy` antes de a API subir, sempre contra o PostgreSQL. Forçar uma versão nova por `overrides` foi tentado e descartado, porque o npm removeu o pacote da árvore do Prisma CLI. Complementa a decisão 53.
+
 ## Pendências
 - `gerar_roteiro_video` (CON-04) ainda não existe: o prompt `conteudos-v2` manda recusar vídeo oferecendo o resumo ou o áudio. Ao criar cada tool, entre com ela em `agent/definitions/conteudos.ts`, atualize o prompt (nova versão) e inclua o artifact do tipo dela na resposta
 - Citar o ditado na política de privacidade (ANI-09): no Chrome, o áudio do ditado vai para o serviço de voz do Google, e no Safari, para o da Apple; o FOCA não recebe o áudio (GRA-08)
@@ -177,3 +181,4 @@ Prisma fica fixado na versão 7: o adaptador do Better Auth ainda não suporta o
 - Confirmar no console da Groq os limites do Whisper antes da etapa 4
 - Confirmar que a voz do Gemini TTS soa bem em português do Brasil e escolher a voz padrão
 - Confirmar os limites atuais da Vercel e do Sentry
+- Remover a exceção do `mysql2` em `tools/audit-allowlist.json` quando o Prisma atualizar o `mysql2` para uma versão corrigida; a exceção vence em 31/01/2027 (decisão 71)
