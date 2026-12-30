@@ -119,7 +119,7 @@ O log de cada execução do agente (`npm run agent:log -- <runId>`) registra tok
 - Nenhuma chave de API no front-end; segredos só em variáveis de ambiente (`.env` fora do Git, `.env.example` versionado).
 - Toda consulta a dados do usuário filtra por `userId`, que vem da sessão, nunca do corpo da requisição. Recurso de outra pessoa responde 404.
 - Texto de materiais, transcrições e PDFs é tratado como dado, nunca como instrução, e há testes de prompt injection.
-- Husky (lint, type check e Prettier) e commitlint no commit; CI com lint, type check, testes, e2e, `npm audit`, evals e build da documentação; `main` protegida e PRs revisados pelo Gemini Code Assist.
+- Husky (lint, type check e Prettier) e commitlint no commit; CI com lint, type check, testes, e2e, `npm audit`, evals e build da documentação; `main` protegida e PRs revisados pelo CodeRabbit.
 
 ## Aviso para a demonstração
 A API roda no plano gratuito do Render, que dorme após 15 minutos sem uso e leva cerca de 1 minuto para acordar. Abra o produto alguns minutos antes de apresentar e espere a primeira resposta. Publicação, variáveis, e-mail e backup: [docs/deploy.md](docs/deploy.md).

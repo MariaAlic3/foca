@@ -10,7 +10,7 @@ Sem um CI completo e sem a main protegida, código quebrado ou com segredo pode 
 
 ## 2. Solução
 
-O `ci.yml` roda cinco jobs: `quality` (lint, type check, migration em Postgres de container e testes), `e2e` (Playwright com provedores fake), `audit` (bloqueante, com lista de exceções justificadas e com validade), `docs` (build sem link quebrado) e `evals` (só em PR, com a chave do Gemini). O Gemini Code Assist revisa cada PR seguindo `.gemini/styleguide.md`. A proteção da main, o secret scanning e os secrets do GitHub exigem permissão de administração e são feitos pela dona do repositório (seção 5).
+O `ci.yml` roda cinco jobs: `quality` (lint, type check, migration em Postgres de container e testes), `e2e` (Playwright com provedores fake), `audit` (bloqueante, com lista de exceções justificadas e com validade), `docs` (build sem link quebrado) e `evals` (só em PR, com a chave do Gemini). O CodeRabbit revisa cada PR seguindo `.coderabbit.yaml` e o `AGENTS.md`. A proteção da main, o secret scanning e os secrets do GitHub exigem permissão de administração e são feitos pela dona do repositório (seção 5).
 
 ## 3. Requisitos (EARS)
 
@@ -21,7 +21,7 @@ O `ci.yml` roda cinco jobs: `quality` (lint, type check, migration em Postgres d
 | CI-03 | Se o `npm audit` de apps/api ou apps/web apontar aviso alto ou crítico que não esteja em `tools/audit-allowlist.json`, ou cuja exceção esteja vencida, então o CI deve falhar. | unitário (`tools/audit.test.mjs`) |
 | CI-04 | Quando houver um PR que mexa nos agentes (CI-08), o CI deve rodar os evals dos agentes, exceto em PR do Dependabot e em PR de fork, que não recebem secrets.                  | workflow                          |
 | CI-05 | O CI deve ter permissão apenas de leitura no repositório e cancelar a execução anterior de um PR quando chegar um push novo.                                                   | workflow                          |
-| CI-06 | Quando um PR for aberto, o Gemini Code Assist deve resumi-lo e revisá-lo conforme `.gemini/styleguide.md`.                                                                     | manual (app instalado)            |
+| CI-06 | Quando um PR for aberto, o CodeRabbit deve resumi-lo e revisá-lo conforme `.coderabbit.yaml` e o `AGENTS.md`.                                                                     | manual (app instalado)            |
 | CI-07 | O sistema não deve aceitar push direto na main nem merge de PR sem os checks `quality`, `e2e`, `audit` e `docs` verdes.                                                        | manual (proteção de branch)       |
 | CI-08 | Se o PR não alterar agentes, tools, prompts, provedor de IA, modelo padrão, serviços usados pelas tools nem os próprios evals, então o job `evals` deve ser pulado sem chamar o Gemini e terminar verde. Mudança só em teste fora de `evals/` também não exige. | unitário (`tools/evals-relevantes.test.mjs`) |
 | CI-09 | Se uma rodada de evals passar de `EVALS_MAX_CALLS` chamadas ao modelo (padrão 60), então o runner deve recusar as chamadas seguintes sem acionar o provedor, mostrar quantas chamadas foram feitas e sair com código 1. | unitário (`evals/orcamento.test.ts`) |
@@ -29,11 +29,11 @@ O `ci.yml` roda cinco jobs: `quality` (lint, type check, migration em Postgres d
 
 ## 4. Como responder aos comentários do agente
 
-1. Leia cada comentário do Gemini. Se for um problema real, corrija em um **commit novo** na mesma branch (não reescreva o histórico) e responda no comentário com o hash do commit.
+1. Leia cada comentário do CodeRabbit. Se for um problema real, corrija em um **commit novo** na mesma branch (não reescreva o histórico) e responda no comentário com o hash do commit.
 2. Se discordar, responda no comentário com o motivo (regra do projeto, decisão registrada, falso positivo). Não ignore em silêncio.
 3. Marque a conversa como resolvida só depois de corrigir ou justificar.
-4. Para pedir nova revisão após os commits, comente `/gemini review` no PR.
-5. Marque no checklist do PR "Comentários do Gemini Code Assist respondidos".
+4. Para pedir nova revisão após os commits, comente `@coderabbitai review` no PR.
+5. Marque no checklist do PR "Comentários do CodeRabbit respondidos".
 6. O agente não substitui a revisão de uma pessoa: o merge continua dependendo da aprovação humana.
 
 ## 5. Passos manuais da dona do repositório
@@ -57,7 +57,7 @@ Exigem permissão de administração do repositório. Rodar com `gh auth login` 
 
 2. **Secret scanning e push protection** (Settings, Code security): ativar os dois. Conferir o Dependabot (já configurado em `.github/dependabot.yml`).
 3. **Secrets do Actions:** `gh secret set GEMINI_API_KEY` e `gh secret set GROQ_API_KEY` (o comando pede o valor no terminal). **Variável:** `gh variable set AI_MODEL --body <modelo>`.
-4. **Gemini Code Assist:** instalar o app em https://github.com/apps/gemini-code-assist para o repositório. A configuração já está em `.gemini/`.
+4. **CodeRabbit:** instalar o app em https://github.com/apps/coderabbitai para o repositório. A configuração já está em `.coderabbit.yaml`.
 5. Confirmar com um PR de teste que os quatro checks aparecem como obrigatórios e que o push direto na main é recusado.
 
 ## 6. Fora desta base

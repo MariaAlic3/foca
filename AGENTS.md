@@ -49,7 +49,7 @@ Antes de abrir PR: `npm run lint && npm run typecheck && npm test`. O Husky roda
 ## CI e revisão por agente
 - O CI (`.github/workflows/ci.yml`) tem os jobs `quality`, `e2e`, `audit`, `docs` e `evals` (só em PR que mexe nos agentes, `tools/evals-relevantes.mjs`, para poupar a cota do Gemini). Os quatro primeiros são obrigatórios para o merge; reproduza localmente com os comandos da tabela acima.
 - Aviso do `npm audit` que não dá para corrigir só entra em `tools/audit-allowlist.json` com motivo e data de validade.
-- O Gemini Code Assist comenta em cada PR (regras em `.gemini/styleguide.md`). Responda cada comentário: corrija em **commit novo** e cite o hash na resposta, ou explique por que discorda. Nada de force push para sumir com comentário. Para nova revisão, comente `/gemini review`. Detalhes em specs/ANI-04-ci-e-protecao.md.
+- O CodeRabbit comenta em cada PR (configuração em `.coderabbit.yaml`). Responda cada comentário: corrija em **commit novo** e cite o hash na resposta, ou explique por que discorda. Nada de force push para sumir com comentário. Para nova revisão, comente `@coderabbitai review`. Detalhes em specs/ANI-04-ci-e-protecao.md.
 - Proteção da main, secret scanning e secrets do GitHub são configurados pela dona do repositório.
 
 ## Estrutura

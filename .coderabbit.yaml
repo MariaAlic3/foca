@@ -1,0 +1,16 @@
+# CodeRabbit: revisor automático dos PRs (ANI-04).
+# As regras do projeto vêm do AGENTS.md, que o CodeRabbit lê por padrão.
+language: pt-BR
+reviews:
+  auto_review:
+    enabled: true
+  path_filters:
+    - '!.agents/skills/**'
+    - '!**/package-lock.json'
+  path_instructions:
+    - path: '**'
+      instructions: |
+        Comente só o que tem consequência real (bug, segurança, regra do projeto quebrada).
+        Classifique por gravidade: crítica (segurança ou vazamento de dados), alta (bug),
+        média (regra do projeto) ou baixa (melhoria).
+        Código novo de regra de negócio precisa de teste.

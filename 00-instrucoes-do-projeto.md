@@ -28,7 +28,7 @@ Estudante de Análise e Desenvolvimento de Sistemas, com formação em Desenvolv
 - Vídeo ilustrativo: montado no navegador (canvas e MediaRecorder), condicional
 - Documentação: Docusaurus em apps/docs, publicada no GitHub Pages
 - Pacotes: npm workspaces
-- Qualidade: ESLint, tsc, Husky, Vitest, Supertest, Playwright, evals, GitHub Actions e Gemini Code Assist revisando os PRs
+- Qualidade: ESLint, tsc, Husky, Vitest, Supertest, Playwright, evals, GitHub Actions e CodeRabbit revisando os PRs
 
 ## Arquivos de referência (conhecimento do projeto e docs/)
 - problema.md: quem tem a dor, evidências e custo
