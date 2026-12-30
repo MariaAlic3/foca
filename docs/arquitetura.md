@@ -182,6 +182,6 @@ Salvas em UTC (timestamptz) e exibidas no fuso do usuário (padrão America/Sao_
 - Husky: pre-commit com lint, type check e Prettier nos arquivos do commit; commit-msg com commitlint
 - Testes: Vitest (unitários), Supertest (rotas), Playwright (e2e), evals (evals/)
 - CI: GitHub Actions em todo PR e na main; Postgres em container para os testes; build da documentação
-- Revisão: Gemini Code Assist comentando nos PRs
+- Revisão: CodeRabbit comentando nos PRs
 - .env.example na raiz e em cada app, sem valores
 - Comandos e variáveis documentados no AGENTS.md

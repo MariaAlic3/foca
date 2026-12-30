@@ -49,7 +49,7 @@ Nenhuma arquitetura garante segurança, velocidade ou disponibilidade sozinha. E
 - Publicação da documentação no GitHub Pages a cada push na main que mexa em docs/, specs/ ou apps/docs/
 - Postgres em container no CI
 - Main protegida: merge só por PR, com CI verde e sem push direto
-- Gemini Code Assist revisando cada PR; comentários respondidos em commits seguintes
+- CodeRabbit revisando cada PR; comentários respondidos em commits seguintes
 - Scan de segredos: secret scanning e push protection do GitHub (gratuitos em repositório público; confirmar ao ativar)
 
 ## Desempenho

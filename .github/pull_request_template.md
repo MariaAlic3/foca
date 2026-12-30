@@ -15,4 +15,4 @@ IDs implementados ou alterados (ex.: TAR-03, TAR-04):
 - [ ] `npm run docs:build` passa, se mexe em docs/ ou specs/
 - [ ] Docs atualizadas (docs/, specs/, AGENTS.md) e decisão registrada em decisoes.md, se houver
 - [ ] Skill ou subagent usado (qual):
-- [ ] Comentários do Gemini Code Assist respondidos
+- [ ] Comentários do CodeRabbit respondidos
