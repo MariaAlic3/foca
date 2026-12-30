@@ -53,7 +53,7 @@ Mapa de cada item da rubrica para onde ele é atendido. Marcar [x] quando estive
 - [ ] Majestoso: secret scanning e npm audit no CI
 
 ## Revisão e histórico
-- [ ] Pelo menos 2 PRs revisados pelo Gemini Code Assist (o plano prevê um por etapa, cerca de 7)
+- [ ] Pelo menos 2 PRs por integrante revisados pelo agente de revisão (CodeRabbit; a rubrica aceita qualquer agente, decisão 24)
 - [ ] Commits pequenos e descritivos (padrão iuricode, em inglês)
 - [ ] Comentários do agente de revisão respondidos em commits
 - [ ] Majestoso: template de PR ligando cada PR à spec
