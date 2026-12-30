@@ -1,0 +1,6 @@
+﻿# Configuração do CodeQL (usada por .github/workflows/code-scanning.yml)
+name: foca-codeql
+
+paths-ignore:
+  # Arquivo gerado pelo MSW (npx msw init); não é editado à mão
+  - apps/web/public/mockServiceWorker.js
